@@ -15,8 +15,9 @@ cmake -S caelum-src -B caelum-build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
   -DOGRE_DIR="$OGRE_CFG_DIR" -DCMAKE_FIND_ROOT_PATH="$OGRE" \
+  -DCMAKE_PROJECT_INCLUDE="$(cd "$(dirname "$0")" && pwd)/cmake/ogre-consumer.cmake" -DOGRE_DEPS_DIR="$OGRE/deps" \
   -DCAELUM_INSTALL_OGRE_PLUGIN=OFF \
-  > caelum-configure.log 2>&1 || { echo "=== Caelum configure failed ==="; grep -nE -A3 'CMake Error' caelum-configure.log | head -60; exit 1; }
+  > caelum-configure.log 2>&1 || { echo "=== Caelum configure failed ==="; grep -nE -A15 'CMake Error' caelum-configure.log | head -80; exit 1; }
 
 set +e
 cmake --build caelum-build -- -k 0 > caelum-build.log 2>&1
