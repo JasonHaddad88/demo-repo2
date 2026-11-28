@@ -42,16 +42,19 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    Every dependency runs as its own CI job, and the results are in the run summary.
    CI pins **NDK r27** (`android/ci/pick-ndk.sh`): newer NDKs break OGRE 1.11 and OpenAL Soft.
 
-   | Dependency | Status (CI runs 1–4) |
+   | Dependency | Status (CI runs 1–5) |
    |---|---|
    | angelscript 2.38.0, fmt 12.2.0, libcurl 8.2.1 (+OpenSSL), OpenAL Soft 1.24.3, rapidjson, SocketW 3.11.0, zziplib 0.13.78 | ✅ builds |
    | ogre3d 1.11.6.1 (RoR recipe) | ⛔ desktop-only: requires X11, SDL, Cg and FreeImage. Replaced by a source build. |
-   | MyGUI 3.4.0, Caelum (RoR recipes) | 🔄 now built from source against our OGRE. Run 4 found setup bugs: MyGUI's own FindFreetype reads different variable names, and OGRE's exported targets need `ZLIB::ZLIB` defined first (`android/ci/cmake/ogre-consumer.cmake`). Both are fixed. |
+   | MyGUI 3.4.0 (source build) | ✅ builds against our OGRE |
+   | Caelum (source build) | 🔄 configures and compiles. Its link failed on absolute build-machine paths in OGRE's exported targets; the OGRE install now rewrites them to `${_IMPORT_PREFIX}/deps`. |
    | OGRE 1.11.6 from source, GLES2 | ✅ builds with Bites, Overlay, Paging, RTShaderSystem, MeshLodGenerator and Terrain. Needed one patch for an OGRE 1.11.6 bug: the missing `#include "OgreZip.h"`. |
    | OIS | ⛔ no Android backend: to be replaced (milestone 2) |
    | discord-rpc | ⛔ desktop only: off on Android |
 2. **RoR compiles and links** for Android, with OIS replaced by a stub, Discord turned off, and the
-   platform code patched.
+   platform code patched. *(started: the `ror-probe` CI job configures upstream RoR against the builds
+   above with a stub OIS (`android/ci/cmake/modules/FindOIS.cmake`), compiles with `-k 0`, and prints a
+   per-subsystem error tally in the job summary. The job is expected to fail for now.)*
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
 4. **Shaders ported** to GLSL ES for the default terrain and trucks.
 5. **Touch controls**: on-screen steering, throttle, and brake, plus tilt steering, gamepad support,

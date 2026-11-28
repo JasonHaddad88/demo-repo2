@@ -64,3 +64,7 @@ fi
 cmake --install ogre-build
 # Ship the Conan-built zziplib/freetype with OGRE: later builds (MyGUI, RoR) need them too.
 cp -r "$DEPS/direct_deploy" "$PREFIX/deps"
+# OgreTargets*.cmake records their absolute build-machine paths; make them relative to the install
+# so the artifact works on other runners.
+sed -i "s|$DEPS/direct_deploy|\${_IMPORT_PREFIX}/deps|g" "$PREFIX"/lib/OGRE/cmake/*.cmake
+grep -l '_IMPORT_PREFIX}/deps' "$PREFIX"/lib/OGRE/cmake/*.cmake || true

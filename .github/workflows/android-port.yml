@@ -139,3 +139,42 @@ jobs:
           path: |
             ${{ matrix.lib }}-android/
             ${{ matrix.lib }}-*.log
+
+  # Milestone 2 probe: expected to fail until RoR's input layer and platform code are ported.
+  # continue-on-error keeps the run's status about the dependency builds; read the job summary.
+  ror-probe:
+    name: RoR configure + compile probe
+    needs: [ ogre-upstream, ogre-plugins ]
+    # Caelum is optional in RoR, so still probe if only a plugin job failed.
+    if: always() && needs.ogre-upstream.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get dependency builds
+        uses: actions/download-artifact@v7
+        with:
+          pattern: '*-android-arm64'
+          path: art
+
+      - name: Set up NDK and Conan
+        run: |
+          NDK="$(android/ci/pick-ndk.sh)"; echo "Using NDK: $NDK"
+          pipx install conan
+          conan profile detect --force
+          conan remote add rigs-of-rods-deps https://nexus.anotherfoxguy.com/repository/rigs-of-rods/ -f
+          android/ci/make-conan-profile.sh "$NDK" > android.profile
+
+      - name: Configure and compile Rigs of Rods for Android
+        run: |
+          android/ci/build-ror-probe.sh "$PWD/art/ogre-android-arm64/ogre-android" \
+            "$PWD/art/mygui-android-arm64/mygui-android" "$PWD/art/caelum-android-arm64/caelum-android" android.profile
+
+      - name: Upload probe logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ror-probe-logs
+          path: ror-*.log

@@ -28,4 +28,10 @@ if [ $STATUS -ne 0 ]; then
   grep -nE 'error:|undefined reference|FAILED:' caelum-build.log | grep -v 'too many errors' | head -80
   exit $STATUS
 fi
-cmake --install caelum-build
+cmake --install caelum-build || true
+# Caelum's install rules target OGRE's plugin dir; collect the library and headers ourselves.
+mkdir -p "$PREFIX/lib" "$PREFIX/include/Caelum"
+find caelum-src/lib caelum-build -maxdepth 2 -name 'libCaelum*' -exec cp {} "$PREFIX/lib/" \;
+cp caelum-src/main/include/*.h "$PREFIX/include/Caelum/"
+find caelum-build -name '*.h' -exec cp {} "$PREFIX/include/Caelum/" \;
+ls -la "$PREFIX/lib"
