@@ -40,6 +40,16 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
 
 1. **Dependencies cross-compile** for arm64-v8a. *(in progress: `.github/workflows/android-port.yml`)*
    Every dependency runs as its own CI job, and the results are in the run summary.
+
+   | Dependency | Status (CI run 1) |
+   |---|---|
+   | angelscript 2.38.0, fmt 12.2.0, libcurl 8.2.1 (+OpenSSL), rapidjson, SocketW 3.11.0, zziplib 0.13.78 | ✅ builds |
+   | ogre3d 1.11.6.1 (RoR recipe) | ❌ recipe requires desktop X11/GL system packages |
+   | MyGUI 3.4.0, Caelum 0.6.3.1 (RoR recipes) | ❌ depend on the OGRE recipe (under investigation) |
+   | OpenAL Soft 1.24.3 | ❌ CMake build error (under investigation) |
+   | OGRE 1.11.6 from source, GLES2 | ❌ compile error in OgreMain (under investigation) |
+   | OIS | ⛔ no Android backend: to be replaced (milestone 2) |
+   | discord-rpc | ⛔ desktop only: off on Android |
 2. **RoR compiles and links** for Android, with OIS replaced by a stub, Discord turned off, and the
    platform code patched.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
