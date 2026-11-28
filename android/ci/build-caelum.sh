@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Build Caelum (RoR's sky plugin, from github.com/RigsOfRods/ogre-caelum) for Android arm64 against our OGRE.
+# Usage: build-caelum.sh <ndk-path> <ogre-prefix> <install-prefix>
+set -euo pipefail
+NDK="${1:?ndk path}"; OGRE="${2:?ogre prefix}"; PREFIX="${3:?install prefix}"
+OGRE_CFG_DIR="$(dirname "$(find "$OGRE" -name OGREConfig.cmake | head -1)")"
+echo "OGREConfig.cmake: $OGRE_CFG_DIR"
+
+[ -d caelum-src ] || git clone --depth 1 https://github.com/RigsOfRods/ogre-caelum.git caelum-src
+git -C caelum-src log -1 --format='Caelum commit %H'
+
+cmake -S caelum-src -B caelum-build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-26} -DANDROID_STL=c++_shared \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
+  -DOGRE_DIR="$OGRE_CFG_DIR" -DCMAKE_FIND_ROOT_PATH="$OGRE" \
+  -DCAELUM_INSTALL_OGRE_PLUGIN=OFF \
+  > caelum-configure.log 2>&1 || { echo "=== Caelum configure failed ==="; grep -nE -A3 'CMake Error' caelum-configure.log | head -60; exit 1; }
+
+set +e
+cmake --build caelum-build -- -k 0 > caelum-build.log 2>&1
+STATUS=$?
+set -e
+if [ $STATUS -ne 0 ]; then
+  echo "================ Caelum build errors ================"
+  grep -nE 'error:|undefined reference|FAILED:' caelum-build.log | grep -v 'too many errors' | head -80
+  exit $STATUS
+fi
+cmake --install caelum-build

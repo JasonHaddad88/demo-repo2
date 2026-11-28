@@ -93,3 +93,49 @@ jobs:
           path: |
             ogre-android/
             ogre-*.log
+
+  ogre-plugins:
+    name: ${{ matrix.lib }} from source (against our OGRE)
+    needs: ogre-upstream
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lib: [ mygui, caelum ]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get OGRE build
+        uses: actions/download-artifact@v7
+        with:
+          name: ogre-android-arm64
+          path: art
+
+      - name: Set up NDK
+        run: |
+          NDK="$(android/ci/pick-ndk.sh)"; echo "NDK=$NDK" >> "$GITHUB_ENV"; echo "Using NDK: $NDK"
+
+      - name: Build ${{ matrix.lib }} for Android arm64
+        run: android/ci/build-${{ matrix.lib }}.sh "$NDK" "$PWD/art/ogre-android" "$PWD/${{ matrix.lib }}-android"
+
+      - name: Summary
+        if: always()
+        run: |
+          if [ -d "${{ matrix.lib }}-android" ]; then
+            echo "### ✅ ${{ matrix.lib }} built for Android arm64" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ❌ ${{ matrix.lib }} build failed" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            { grep -hE 'error:|FAILED:|CMake Error' ${{ matrix.lib }}-*.log 2>/dev/null || true; } | head -30 >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload ${{ matrix.lib }} build
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.lib }}-android-arm64
+          path: |
+            ${{ matrix.lib }}-android/
+            ${{ matrix.lib }}-*.log

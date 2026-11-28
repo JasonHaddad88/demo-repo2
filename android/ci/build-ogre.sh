@@ -22,6 +22,11 @@ echo "zziplib: $ZZLIB"; echo "freetype: $FTLIB"
 
 [ -d ogre-src ] || git clone --depth 1 --branch "$OGRE_TAG" https://github.com/OGRECave/ogre.git ogre-src
 
+# OGRE 1.11.6 bug: OgreAPKZipArchive.cpp uses APKZipArchiveFactory/EmbeddedZipArchiveFactory from
+# OgreZip.h but never includes it (it only compiles when the precompiled header happens to pull it in).
+APK=ogre-src/OgreMain/src/Android/OgreAPKZipArchive.cpp
+grep -q '"OgreZip.h"' "$APK" || sed -i 's|#include "OgreStableHeaders.h"|#include "OgreStableHeaders.h"\n#include "OgreZip.h"|' "$APK"
+
 cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-26} -DANDROID_STL=c++_shared \
@@ -57,3 +62,5 @@ if [ $STATUS -ne 0 ]; then
   exit $STATUS
 fi
 cmake --install ogre-build
+# Ship the Conan-built zziplib/freetype with OGRE: later builds (MyGUI, RoR) need them too.
+cp -r "$DEPS/direct_deploy" "$PREFIX/deps"

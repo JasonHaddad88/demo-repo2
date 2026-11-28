@@ -42,13 +42,12 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    Every dependency runs as its own CI job, and the results are in the run summary.
    CI pins **NDK r27** (`android/ci/pick-ndk.sh`): newer NDKs break OGRE 1.11 and OpenAL Soft.
 
-   | Dependency | Status (CI runs 1–2) |
+   | Dependency | Status (CI runs 1–3) |
    |---|---|
-   | angelscript 2.38.0, fmt 12.2.0, libcurl 8.2.1 (+OpenSSL), rapidjson, SocketW 3.11.0, zziplib 0.13.78 | ✅ builds |
+   | angelscript 2.38.0, fmt 12.2.0, libcurl 8.2.1 (+OpenSSL), OpenAL Soft 1.24.3, rapidjson, SocketW 3.11.0, zziplib 0.13.78 | ✅ builds |
    | ogre3d 1.11.6.1 (RoR recipe) | ⛔ desktop-only: requires X11, SDL, Cg and FreeImage. Replaced by a source build. |
-   | MyGUI 3.4.0, Caelum 0.6.3.1 (RoR recipes) | ⛔ depend on that recipe. To be built from source against our OGRE. |
-   | OpenAL Soft 1.24.3 | ❌ its bundled fmt misses `<cstdlib>` under NDK 30's libc++. Retrying on NDK r27. |
-   | OGRE 1.11.6 from source, GLES2 | ❌ NDK 30 removed generic `std::char_traits` (needed by OGRE's UTFString), and OGRE's own zziplib download is broken. Retrying on NDK r27 with zziplib and freetype from Conan. |
+   | MyGUI 3.4.0, Caelum (RoR recipes) | ⛔ depend on that recipe. Now built from source against our OGRE (`build-mygui.sh`, `build-caelum.sh`). |
+   | OGRE 1.11.6 from source, GLES2 | 🔄 configures with every component RoR needs. One file left: `OgreAPKZipArchive.cpp` is missing an `#include "OgreZip.h"` (an OGRE 1.11.6 bug), now patched in `build-ogre.sh`. |
    | OIS | ⛔ no Android backend: to be replaced (milestone 2) |
    | discord-rpc | ⛔ desktop only: off on Android |
 2. **RoR compiles and links** for Android, with OIS replaced by a stub, Discord turned off, and the
