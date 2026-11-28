@@ -1,10 +1,24 @@
 #!/usr/bin/env bash
 # Build upstream OGRE (the version Rigs of Rods uses) for Android arm64 with the GLES2 render system
-# and every OGRE component RoR links against. Fallback for if the RoR Conan recipe can't target Android.
-# Usage: build-ogre.sh <ndk-path> <install-prefix>
+# and every OGRE component RoR links against.
+# Usage: build-ogre.sh <ndk-path> <install-prefix> <conan-host-profile>
 set -euo pipefail
-NDK="${1:?ndk path}"; PREFIX="${2:?install prefix}"
+NDK="${1:?ndk path}"; PREFIX="${2:?install prefix}"; PROFILE="${3:?conan host profile}"
 OGRE_TAG="${OGRE_TAG:-v1.11.6}"
+DEPS="$PWD/ogre-deps"
+
+# OGRE's own dependency download pulls zziplib's moving 'develop' branch, which no longer builds.
+# Without zziplib OGRE silently disables zip support but still compiles its Android APK archive
+# code, which then fails. Build zziplib and freetype with Conan instead (zlib comes from the NDK).
+conan install --requires=zziplib/0.13.78@anotherfoxguy/stable --requires=freetype/2.13.2 \
+  -o 'freetype/*:with_png=False' -o 'freetype/*:with_brotli=False' -o 'freetype/*:with_bzip2=False' \
+  -pr:h "$PROFILE" -pr:b default --build=missing -r conancenter -r rigs-of-rods-deps \
+  --deployer=direct_deploy --deployer-folder="$DEPS" > ogre-deps.log 2>&1 \
+  || { echo "=== Conan deps for OGRE failed ==="; grep -nE 'error:|ERROR' ogre-deps.log | head -40; exit 1; }
+ZZ="$DEPS/direct_deploy/zziplib"; FT="$DEPS/direct_deploy/freetype"
+ZZLIB="$(find "$ZZ/lib" -name 'libzzip*.a' | head -1)"
+FTLIB="$(find "$FT/lib" -name 'libfreetype*.a' | head -1)"
+echo "zziplib: $ZZLIB"; echo "freetype: $FTLIB"
 
 [ -d ogre-src ] || git clone --depth 1 --branch "$OGRE_TAG" https://github.com/OGRECave/ogre.git ogre-src
 
@@ -14,7 +28,11 @@ cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
-  -DOGRE_BUILD_DEPENDENCIES=ON \
+  -DOGRE_BUILD_DEPENDENCIES=OFF \
+  -DZZIP_HOME="$ZZ" -DZZip_INCLUDE_DIR="$ZZ/include" -DZZip_LIBRARY_REL="$ZZLIB" \
+  -DFREETYPE_INCLUDE_DIR_ft2build="$FT/include/freetype2" -DFREETYPE_INCLUDE_DIR_freetype2="$FT/include/freetype2" \
+  -DFREETYPE_LIBRARY="$FTLIB" \
+  -DOGRE_CONFIG_ENABLE_ZIP=ON \
   -DOGRE_RESOURCEMANAGER_STRICT=0 \
   -DOGRE_BUILD_RENDERSYSTEM_GLES2=ON \
   -DOGRE_BUILD_RENDERSYSTEM_GL=OFF -DOGRE_BUILD_RENDERSYSTEM_GL3PLUS=OFF \
@@ -26,6 +44,8 @@ cmake -S ogre-src -B ogre-build -G Ninja \
   -DOGRE_BUILD_ANDROID_JNI_SAMPLE=OFF -DOGRE_INSTALL_SAMPLES=OFF -DOGRE_INSTALL_DOCS=OFF \
   > ogre-configure.log 2>&1 || { echo "=== OGRE configure failed ==="; grep -nE -A3 'CMake Error' ogre-configure.log | head -60; exit 1; }
 
+echo "=== OGRE feature summary ==="; sed -n '/FEATURE SUMMARY/,/^-- Configuring done/p' ogre-configure.log | head -60
+
 # -k 0: keep going so one run shows every broken file, not just the first.
 set +e
 cmake --build ogre-build -- -k 0 > ogre-build.log 2>&1
@@ -33,7 +53,7 @@ STATUS=$?
 set -e
 if [ $STATUS -ne 0 ]; then
   echo "================ OGRE build errors ================"
-  grep -nE 'error:|Error [0-9]|undefined reference|FAILED:' ogre-build.log | head -80
+  grep -nE 'error:|undefined reference|FAILED:' ogre-build.log | grep -v 'too many errors' | head -80
   exit $STATUS
 fi
 cmake --install ogre-build

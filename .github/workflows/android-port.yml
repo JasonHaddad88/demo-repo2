@@ -11,6 +11,7 @@ on:
 
 env:
   ANDROID_API: '26'
+  NDK_VERSION: '27.2.12479018'
 
 jobs:
   conan-deps:
@@ -27,22 +28,19 @@ jobs:
           - libcurl/8.2.1
           - openal-soft/1.24.3
           - rapidjson/cci.20211112
-          # From the Rigs of Rods Conan remote
-          - ogre3d/1.11.6.1@anotherfoxguy/stable
-          - mygui/3.4.0@anotherfoxguy/stable
-          - ogre3d-caelum/0.6.3.1@anotherfoxguy/stable
+          # From the Rigs of Rods Conan remote. Its ogre3d recipe is desktop-only (X11, SDL, Cg,
+          # FreeImage), and mygui/caelum depend on it, so those three are built from source instead.
           - socketw/3.11.0@anotherfoxguy/stable
           - zziplib/0.13.78@anotherfoxguy/stable
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Conan
+      - name: Set up NDK and Conan
         run: |
+          NDK="$(android/ci/pick-ndk.sh)"; echo "Using NDK: $NDK"
           pipx install conan
           conan profile detect --force
           conan remote add rigs-of-rods-deps https://nexus.anotherfoxguy.com/repository/rigs-of-rods/ -f
-          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
-          echo "Using NDK: $NDK"; ls "$ANDROID_HOME/ndk" || true
           android/ci/make-conan-profile.sh "$NDK" > android.profile
           cat android.profile
 
@@ -63,21 +61,27 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build OGRE for Android arm64
+      - name: Set up NDK and Conan
         run: |
-          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
-          android/ci/build-ogre.sh "$NDK" "$PWD/ogre-android"
+          NDK="$(android/ci/pick-ndk.sh)"; echo "NDK=$NDK" >> "$GITHUB_ENV"; echo "Using NDK: $NDK"
+          pipx install conan
+          conan profile detect --force
+          conan remote add rigs-of-rods-deps https://nexus.anotherfoxguy.com/repository/rigs-of-rods/ -f
+          android/ci/make-conan-profile.sh "$NDK" > android.profile
+
+      - name: Build OGRE for Android arm64
+        run: android/ci/build-ogre.sh "$NDK" "$PWD/ogre-android" android.profile
 
       - name: Summary
         if: always()
         run: |
           if [ -d ogre-android/lib ]; then
             echo "### ✅ OGRE built for Android arm64" >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"; find ogre-android -name '*.a' -o -name '*.so' | sort >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"; find ogre-android \( -name '*.a' -o -name '*.so' \) | sort >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### ❌ OGRE build failed" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
-            cat ogre-configure.log ogre-build.log 2>/dev/null | grep -iE 'error|fatal' | head -30 >> "$GITHUB_STEP_SUMMARY"
+            { grep -hE 'error:|FAILED:|CMake Error' ogre-deps.log ogre-configure.log ogre-build.log 2>/dev/null || true; } | head -30 >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
           fi
 
