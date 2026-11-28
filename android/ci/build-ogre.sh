@@ -13,6 +13,7 @@ cmake -S ogre-src -B ogre-build -G Ninja \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-26} -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+  -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
   -DOGRE_BUILD_DEPENDENCIES=ON \
   -DOGRE_RESOURCEMANAGER_STRICT=0 \
   -DOGRE_BUILD_RENDERSYSTEM_GLES2=ON \
@@ -23,7 +24,16 @@ cmake -S ogre-src -B ogre-build -G Ninja \
   -DOGRE_BUILD_COMPONENT_PYTHON=OFF -DOGRE_BUILD_COMPONENT_JAVA=OFF -DOGRE_BUILD_COMPONENT_CSHARP=OFF \
   -DOGRE_BUILD_SAMPLES=OFF -DOGRE_BUILD_TOOLS=OFF -DOGRE_BUILD_TESTS=OFF \
   -DOGRE_BUILD_ANDROID_JNI_SAMPLE=OFF -DOGRE_INSTALL_SAMPLES=OFF -DOGRE_INSTALL_DOCS=OFF \
-  2>&1 | tee ogre-configure.log
+  > ogre-configure.log 2>&1 || { echo "=== OGRE configure failed ==="; grep -nE -A3 'CMake Error' ogre-configure.log | head -60; exit 1; }
 
-cmake --build ogre-build 2>&1 | tee ogre-build.log
+# -k 0: keep going so one run shows every broken file, not just the first.
+set +e
+cmake --build ogre-build -- -k 0 > ogre-build.log 2>&1
+STATUS=$?
+set -e
+if [ $STATUS -ne 0 ]; then
+  echo "================ OGRE build errors ================"
+  grep -nE 'error:|Error [0-9]|undefined reference|FAILED:' ogre-build.log | head -80
+  exit $STATUS
+fi
 cmake --install ogre-build
