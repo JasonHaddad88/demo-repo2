@@ -56,6 +56,7 @@ cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
   -DOGRE_BUILD_DEPENDENCIES=OFF \
   -DZZIP_HOME="$ZZ" -DZZip_INCLUDE_DIR="$ZZ/include" -DZZip_LIBRARY_REL="$ZZLIB" \
+  -DZZip_PREFIX_PATH_INT_CHECK="$ZZ" \
   -DFREETYPE_INCLUDE_DIR_ft2build="$FT/include/freetype2" -DFREETYPE_INCLUDE_DIR_freetype2="$FT/include/freetype2" \
   -DFREETYPE_LIBRARY="$FTLIB" \
   -DOGRE_CONFIG_ENABLE_ZIP=ON \
@@ -71,6 +72,10 @@ cmake -S ogre-src -B ogre-build -G Ninja \
   > ogre-configure.log 2>&1 || { echo "=== OGRE configure failed ==="; grep -nE -A3 'CMake Error' ogre-configure.log | head -60; exit 1; }
 
 echo "=== OGRE feature summary ==="; sed -n '/FEATURE SUMMARY/,/^-- Configuring done/p' ogre-configure.log | head -60
+# RoR's resources are zip archives. OGRE_CONFIG_ENABLE_ZIP silently turns itself off if zziplib isn't
+# found: OGRE's FindZZip resets explicit ZZip_* paths on first configure unless
+# ZZip_PREFIX_PATH_INT_CHECK matches (set above). Fail here rather than at runtime.
+grep -q '+ ZIP archives' ogre-configure.log || { echo "=== OGRE was configured WITHOUT zip archive support ==="; grep -niE 'zzip' ogre-configure.log | head -20; exit 1; }
 
 # -k 0: keep going so one run shows every broken file, not just the first.
 set +e

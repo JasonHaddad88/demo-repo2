@@ -27,6 +27,8 @@ while [ $(( $(date +%s) - START )) -lt "$RUN_SECS" ]; do
   sleep 10
   if adb logcat -d | grep -qE 'Fatal signal|FATAL EXCEPTION|Abort message'; then RESULT="crashed"; break; fi
   if [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then RESULT="process exited"; break; fi
+  # RoR returning from main() means it gave up (error popup) even if the process lingers.
+  if adb logcat -d -s RigsOfRods | grep -q 'RoR main() returned'; then RESULT="RoR exited early"; break; fi
 done
 ELAPSED=$(( $(date +%s) - START ))
 
@@ -41,6 +43,7 @@ row "Glue: window ready" "$(has 'window ready' "$OUT/logcat-ror.txt")"
 row "Glue: game files extracted" "$(has 'game files extracted' "$OUT/logcat-ror.txt")"
 row "RoR.log written" "$([ -s "$OUT/RoR.log" ] && echo "✅ $(wc -l < "$OUT/RoR.log") lines" || echo "❌")"
 row "Renderer started (render window created)" "$(has 'Creating render window' "$OUT/RoR.log")"
+row "RoR error popup" "$(grep -oE '\[RoR\|ErrorPopupDialog\][^$]*' "$OUT/logcat.txt" | head -1 | cut -c1-160 || true)"
 row "Last startup checkpoint" "$(grep -oE 'startup: .*' "$OUT/logcat-ror.txt" | tail -1 | sed 's/startup: //' || true)"
 row "Result after ${ELAPSED}s" "$RESULT"
 row "Screenshot" "$(du -h "$OUT/screen.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
@@ -54,6 +57,8 @@ row "Screenshot" "$(du -h "$OUT/screen.png" 2>/dev/null | cut -f1) (artifact emu
 
 # Also print the diagnostics to the job log (readable without downloading the artifact).
 echo "================ RigsOfRods logcat ================"; tail -60 "$OUT/logcat-ror.txt"
+echo "================ RoR errors / exceptions ================"
+grep -E 'ErrorPopupDialog|Exception|ERROR|Error' "$OUT/logcat.txt" | grep -E ' (OGRE|RigsOfRods) ' | tail -30
 echo "================ RoR.log (tail) ================"; tail -60 "$OUT/RoR.log" 2>/dev/null
 echo "================ crash ================"
 grep -E -A40 'Fatal signal|FATAL EXCEPTION|Abort message|\*\*\* \*\*\* \*\*\*' "$OUT/logcat.txt" | head -120

@@ -244,6 +244,15 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      listener. RoR creates its `LogManager` first, so `mLogManager` is null, which is the SIGSEGV at
      `0x18`. `build-ogre.sh` now patches both calls (constructor and destructor) to use the
      `LogManager` singleton.
+   - **Emulator run 27 (after the LogManager fix):** OGRE's GLES2 renderer initialises (its
+     capability report appears in logcat). RoR then shows an error at the "config skeleton" step,
+     `Cannot find an archive factory ... of type Zip`, and returns from `main()`. The test wrongly
+     counted that as a pass, because the process stayed alive; an early `main()` return now fails it.
+     Cause: OGRE's `OGRE_CONFIG_ENABLE_ZIP` silently switched itself off, so its feature summary
+     never listed "ZIP archives". OGRE's `FindZZip` resets explicitly passed `ZZip_*` paths on first
+     configure, unless `ZZip_PREFIX_PATH_INT_CHECK` matches, and the Android toolchain won't search
+     outside the sysroot. `build-ogre.sh` now pre-seeds that variable, and fails if zip support is
+     missing. Reproduced and verified locally with OGRE's own `FindZZip`.
    - **Runs 20–22 passed:** the CI job `apk` builds `RigsOfRods-debug-apk` (about 113 MB), including
      the content-pack downloader and the "Install in Rigs Of Rods" mod importer. It has not run on a
      device or emulator yet.
