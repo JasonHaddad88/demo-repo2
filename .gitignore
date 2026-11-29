@@ -1,0 +1,5 @@
+# Gradle / Android packaging outputs
+android/apk/.gradle/
+android/apk/build/
+android/apk/app/build/
+apk-work/

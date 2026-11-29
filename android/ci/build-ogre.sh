@@ -29,7 +29,7 @@ grep -q '"OgreZip.h"' "$APK" || sed -i 's|#include "OgreStableHeaders.h"|#includ
 
 cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-26} -DANDROID_STL=c++_shared \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
@@ -67,7 +67,7 @@ cmake --install ogre-build
 CPUF="$NDK/sources/android/cpufeatures"
 [ -f "$CPUF/cpu-features.c" ] || { echo "=== NDK cpufeatures source missing at $CPUF ==="; exit 1; }
 TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$TC/clang" --target=aarch64-linux-android${ANDROID_API:-26} -O2 -fPIC -I"$CPUF" -c "$CPUF/cpu-features.c" -o cpu-features.o
+"$TC/clang" --target=aarch64-linux-android${ANDROID_API:-29} -O2 -fPIC -I"$CPUF" -c "$CPUF/cpu-features.c" -o cpu-features.o
 "$TC/llvm-ar" rcs "$PREFIX/lib/libcpufeatures.a" cpu-features.o
 echo "built $PREFIX/lib/libcpufeatures.a"
 

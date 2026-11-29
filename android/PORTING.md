@@ -176,9 +176,31 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      - **Run 15:** `libRoR.so` **links** (0 failed of about 279 steps). The export check reported a false
        failure, caused by `pipefail` combined with `nm | grep -q` (SIGPIPE). It now greps a captured
        copy of the symbol list.
-   - **Decisions needed from the project owner before packaging:**
+   - **Packaging decisions (from the owner, 2026-11-29):**
+     - Name: **Rigs Of Rods**. Application ID: `local.ror.android`, a personal and clearly unofficial
+       ID chosen because the owner said the ID doesn't matter.
+     - Minimum version: **Android 10 (API 29)**. All native builds now target API 29.
+     - Personal use. The owner wants "as many cars as possible."
+   - **Cars and content.** This repository is public, so CI artifacts are downloadable by anyone, and
+     the APK must contain only redistributable content:
+     - **Bundled in the APK:** RoR's game files plus the official base content (`RigsOfRods/content`,
+       GPLv3): the DAF semi and trailers, plus the Agora and Simple2 terrains.
+     - **Official content packs** (Light Vehicles, Heavy Equipment, Loads, Air & Sea, Trains,
+       Terrains; about 2.9 GB, from the URLs RoR's own installer uses): the app downloads them on the
+       device. Nothing is redistributed, and the APK stays small. *(next step)*
+     - **Everything else:** RoR's in-game mod repository browser. The user folder (including `mods/`)
+       is in `Android/data/local.ror.android/files/.rigsofrods/`, so downloaded `.zip` mods can be
+       copied there with a file manager or over USB.
+     - **HTTPS:** libcurl gets Mozilla's CA bundle (`cacert.pem`, shipped as a game file) as its
+       compiled-in default.
+   - **APK:** `android/apk` is a Gradle project with no Java code: a NativeActivity that loads
+     `libRoR.so`. `android/ci/build-apk.sh` stages the game files exactly as RoR's install does
+     (`stage-game-files.sh`), writes the manifest, bundles `libRoR.so`, `libCaelum.so` and
+     `libc++_shared.so`, checks that every `DT_NEEDED` entry is bundled or is an Android system
+     library, and builds a debug-signed APK. The CI job `apk` uploads it as `RigsOfRods-debug-apk`.
+   - **Original decision list (now answered):**
      - app name and application ID
-     - minimum Android version (the native builds currently target API 26, Android 8.0)
+     - minimum Android version (answered: Android 10, API 29)
      - which content packs, if any, to bundle, given that each has its own license
 4. **Shaders ported** to GLSL ES for the default terrain and trucks. Scope and order:
    [`SHADERS.md`](SHADERS.md).

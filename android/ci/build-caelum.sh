@@ -11,7 +11,7 @@ git -C caelum-src log -1 --format='Caelum commit %H'
 
 cmake -S caelum-src -B caelum-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-26} -DANDROID_STL=c++_shared \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
   -DOGRE_DIR="$OGRE_CFG_DIR" -DCMAKE_FIND_ROOT_PATH="$OGRE" \

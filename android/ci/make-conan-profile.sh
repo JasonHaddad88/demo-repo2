@@ -8,7 +8,7 @@ VER="$("$CLANG" --version | sed -nE 's/.*clang version ([0-9]+).*/\1/p' | head -
 cat <<PROFILE
 [settings]
 os=Android
-os.api_level=${ANDROID_API:-26}
+os.api_level=${ANDROID_API:-29}
 arch=armv8
 compiler=clang
 compiler.version=${VER}

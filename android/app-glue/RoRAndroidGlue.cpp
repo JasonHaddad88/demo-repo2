@@ -286,9 +286,14 @@ void android_main(android_app* app)
     app->onAppCmd = OnAppCmd;
     app->onInputEvent = OnInputEvent;
 
-    // RoR keeps its user folder in $HOME/.rigsofrods on Linux-like platforms: use app-private storage.
+    // RoR keeps its user folder (mods/, config, logs, cache) in $HOME/.rigsofrods on Linux-like
+    // platforms. Put it in the app's external files folder (Android/data/<app id>/files) so vehicles
+    // and terrains can be copied into .rigsofrods/mods/ with a file manager or over USB. Game files
+    // stay in internal storage.
     const std::string data_dir = app->activity->internalDataPath ? app->activity->internalDataPath : "/data/local/tmp";
-    setenv("HOME", data_dir.c_str(), 1);
+    const std::string user_home = app->activity->externalDataPath ? app->activity->externalDataPath : data_dir;
+    MakeParentDirs(user_home + "/");   // NativeActivity does not create the external folder itself
+    setenv("HOME", user_home.c_str(), 1);
     // RoR looks for its game resources next to its executable; on Android that is the folder the APK's
     // resources are extracted to (see RoR patch 0004 for GetExecutablePath).
     const std::string game_dir = data_dir + "/game";

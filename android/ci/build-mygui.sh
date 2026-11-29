@@ -11,7 +11,7 @@ FT="$OGRE/deps/freetype"; FTLIB="$(find "$FT/lib" -name 'libfreetype*.a' | head 
 # MyGUI also ships its own FindFreetype, which reads FREETYPE_INCLUDE_DIR / _FT2BUILD_INCLUDE_DIR / _LIBRARY_REL.
 cmake -S mygui-src -B mygui-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-26} -DANDROID_STL=c++_shared \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
   -DMYGUI_RENDERSYSTEM=3 -DMYGUI_STATIC=ON -DMYGUI_DISABLE_PLUGINS=ON \

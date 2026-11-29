@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  ANDROID_API: '26'
+  ANDROID_API: '29'   # Android 10 (minimum supported)
   NDK_VERSION: '27.2.12479018'
 
 jobs:
@@ -205,3 +205,60 @@ jobs:
         with:
           name: libRoR-android-arm64
           path: ror-android/libRoR.so
+
+  # Milestone 3: installable debug APK ("Rigs Of Rods", Android 10+, arm64) with RoR's game files and the
+  # official GPLv3 base content. Larger official content packs are downloaded by the app itself.
+  apk:
+    name: APK (debug, arm64)
+    needs: [ ogre-plugins, ror-probe ]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ROR_SHA: c504904a72feeee01c0612449d50322e18e42ba8       # same pinned RoR commit as the build
+      CONTENT_SHA: 34fefdd126784bf87b068fc283f812525d159dd7   # RigsOfRods/content (GPLv3)
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get libRoR.so
+        uses: actions/download-artifact@v7
+        with:
+          name: libRoR-android-arm64
+          path: art/libRoR
+
+      - name: Get Caelum
+        uses: actions/download-artifact@v7
+        with:
+          name: caelum-android-arm64
+          path: art/caelum
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
+      - name: Set up NDK
+        run: |
+          NDK="$(android/ci/pick-ndk.sh)"; echo "NDK=$NDK" >> "$GITHUB_ENV"; echo "Using NDK: $NDK"
+
+      - name: Fetch RoR source and official content (pinned)
+        run: |
+          for spec in "ror-src https://github.com/RigsOfRods/rigs-of-rods.git $ROR_SHA" \
+                      "ror-content https://github.com/RigsOfRods/content.git $CONTENT_SHA"; do
+            set -- $spec
+            git init -q "$1"; git -C "$1" fetch -q --depth 1 "$2" "$3"; git -C "$1" checkout -q FETCH_HEAD
+          done
+
+      - name: Build APK
+        run: |
+          android/ci/build-apk.sh art/libRoR/libRoR.so art/caelum/caelum-android ror-src ror-content dist
+          echo "### 📦 RigsOfRods-debug.apk: $(du -h dist/RigsOfRods-debug.apk | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: RigsOfRods-debug-apk
+          path: dist/RigsOfRods-debug.apk

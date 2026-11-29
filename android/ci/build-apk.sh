@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Package Rigs of Rods for Android: stage the game files, collect the native libraries and build a
+# debug-signed APK with Gradle (android/apk).
+# Usage: build-apk.sh <libRoR.so> <caelum-prefix> <ror-src> <content-src> <out-dir>
+set -euo pipefail
+NDK="${NDK:?set NDK to the Android NDK path}"
+LIBROR="$(realpath "${1:?libRoR.so}")"; CAELUM="$(realpath "${2:?caelum prefix}")"
+ROR="$(realpath "${3:?ror source}")"; CONTENT="$(realpath "${4:?content source}")"; OUT="${5:?out dir}"
+CI="$(cd "$(dirname "$0")" && pwd)"
+TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
+WORK="$PWD/apk-work"
+rm -rf "$WORK"; mkdir -p "$WORK/assets" "$WORK/jniLibs/arm64-v8a" "$OUT"; OUT="$(realpath "$OUT")"
+
+# Game files (assets/game/) and their manifest. The stamp changes with every build so updated APKs
+# re-extract.
+curl -fsSL --retry 3 https://curl.se/ca/cacert.pem -o "$WORK/cacert.pem"
+"$CI/stage-game-files.sh" "$ROR" "$CONTENT" "$WORK/cacert.pem" "$WORK/assets/game"
+STAMP="ror-$(git -C "$ROR" rev-parse --short HEAD)-content-$(git -C "$CONTENT" rev-parse --short HEAD)-build-${GITHUB_RUN_NUMBER:-local}"
+"$CI/make-asset-manifest.sh" "$WORK/assets/game" "$STAMP" > "$WORK/assets/ror-manifest.txt"
+
+# Native libraries.
+LIBS="$WORK/jniLibs/arm64-v8a"
+cp "$LIBROR" "$LIBS/libRoR.so"
+"$TC/bin/llvm-strip" -o "$LIBS/libCaelum.so" "$(find "$CAELUM" -name 'libCaelum.so' | head -1)"
+cp "$TC/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
+
+# Every DT_NEEDED must be bundled or part of the Android 10 NDK system API; otherwise the app would
+# only fail when the phone loads it.
+SYSTEM_LIBS="libc.so libm.so libdl.so liblog.so libandroid.so libEGL.so libGLESv2.so libGLESv3.so libz.so libOpenSLES.so libaaudio.so libmediandk.so libvulkan.so libjnigraphics.so"
+missing=0
+for so in "$LIBS"/*.so; do
+  for need in $("$TC/bin/llvm-readelf" -d "$so" | sed -nE 's/.*\(NEEDED\).*\[(.*)\]/\1/p'); do
+    if [ -e "$LIBS/$need" ] || [[ " $SYSTEM_LIBS " == *" $need "* ]]; then continue; fi
+    echo "❌ $(basename "$so") needs $need, which is neither bundled nor an Android system library"; missing=1
+  done
+done
+[ $missing -eq 0 ] || exit 1
+echo "native libraries:"; ls -la "$LIBS"
+
+# APK.
+(cd "$CI/../apk" && ROR_ASSETS_DIR="$WORK/assets" ROR_JNILIBS_DIR="$WORK/jniLibs" \
+  ROR_VERSION_CODE="${GITHUB_RUN_NUMBER:-1}" ROR_VERSION_NAME="$STAMP" \
+  gradle --no-daemon --stacktrace assembleDebug)
+cp "$CI/../apk/app/build/outputs/apk/debug/app-debug.apk" "$OUT/RigsOfRods-debug.apk"
+echo "APK: $OUT/RigsOfRods-debug.apk ($(du -h "$OUT/RigsOfRods-debug.apk" | cut -f1))"
