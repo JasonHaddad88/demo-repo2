@@ -219,6 +219,9 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
        copied there with a file manager or over USB.
      - **HTTPS:** libcurl gets Mozilla's CA bundle (`cacert.pem`, shipped as a game file) as its
        compiled-in default.
+   - **Runs 20–22 passed:** the CI job `apk` builds `RigsOfRods-debug-apk` (about 113 MB), including
+     the content-pack downloader and the "Install in Rigs Of Rods" mod importer. It has not run on a
+     device or emulator yet.
    - **APK:** `android/apk` is a Gradle project with no Java code: a NativeActivity that loads
      `libRoR.so`. `android/ci/build-apk.sh` stages the game files exactly as RoR's install does
      (`stage-game-files.sh`), writes the manifest, bundles `libRoR.so`, `libCaelum.so` and
