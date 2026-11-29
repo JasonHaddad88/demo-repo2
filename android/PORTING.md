@@ -155,6 +155,8 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
        Android's `EGL`, `GLESv2` and `GLESv3`. They are now part of patch 0003.
      - **Run 17:** the glue with game-file extraction compiles for Android, and the manifest host tests
        pass in CI.
+     - **Run 19:** patch 0006 builds. Everything in milestone 3 that doesn't depend on packaging
+       decisions is done.
      - **Run 18:** patch 0005 builds.
      - **Cg-free defaults:** `0005-android-cg-free-default-graphics.patch` makes Android's default
        graphics settings avoid Cg: no shadows, Sandstorm sky, no vegetation, basic water. Desktop
