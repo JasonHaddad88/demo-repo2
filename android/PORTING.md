@@ -341,3 +341,18 @@ characters from OIS `KeyEvent::text` and ImGui sets `io.WantTextInput` while a f
 - RoR patch 0010: `RoRAndroid_SetTextInputActive(ImGui::GetIO().WantTextInput)` each frame.
 - Emulator test: once in the main loop it taps the screen and types (`adb shell input`), and reports
   whether the keyboard bridge registered.
+
+### Run 34: soft keyboard ✅ → on-screen driving controls + gamepad map (run 35)
+Run 34: keyboard bridge registered ("soft keyboard: available"), Gboard attached to RoRActivity's editor
+view (`PasswordIme.onActivate ... Package = local.ror.android`), tap/type poke in the main loop did not
+crash, RoR ran the full 300 s.
+- `TouchControls.{h,cpp}` (host-tested): six buttons in normalized screen coordinates (steer left/right,
+  brake, gas, enter/exit vehicle, camera). A finger landing on a button owns it until lifted (sliding
+  switches buttons); other fingers keep driving the mouse. Keys follow RoR's default input.map: driving
+  = arrows, on foot = LEFT/RIGHT + W/S; RETURN enter/exit; C camera. Changing mode releases held keys.
+- Glue: multi-touch tracking by pointer id (previously only pointer 0 drove the cursor);
+  `RoRAndroid_SetTouchControlsMode()` / `RoRAndroid_GetTouchButtons()`.
+- RoR patch 0011: each frame sets the mode (simulation running and not typing → driving if the player
+  has an actor, else on foot; otherwise hidden) and draws the buttons on ImGui's foreground draw list.
+- `android/resources/skeleton/config/Android_gamepad.map` (staged into skeleton.zip): bindings for the
+  port's virtual gamepad, so physical controllers work (RoR looked for `Android_gamepad.map`).

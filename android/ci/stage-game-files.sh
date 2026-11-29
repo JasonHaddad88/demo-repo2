@@ -29,6 +29,12 @@ zip_subdirs() {   # <src-dir> <dest-dir>: one deterministic zip per subfolder, c
 
 zip_subdirs "$ROR/resources" "$OUT/resources"
 
+# Android-port additions to RoR's user-folder skeleton (copied into .rigsofrods/ when missing), e.g.
+# the input map for the port's virtual gamepad.
+PORT_RES="$(cd "$(dirname "$0")/../resources" && pwd)"
+(cd "$PORT_RES/skeleton" && find . -type f | LC_ALL=C sort | zip -q -X -@ "$OUT/resources/skeleton.zip")
+unzip -l "$OUT/resources/skeleton.zip" | grep -q ' config/Android_gamepad.map$' || { echo "port skeleton files not added" >&2; exit 1; }
+
 # MyGUI 3.4.0's Ogre platform loads its shaders as MyGUI_VP.<lang> / MyGUI_FP.<lang>; RoR ships them as
 # MyGUI_Ogre_*.<lang> (and its GLSL ES fragment shader declares '#version 300 es' but uses
 # gl_FragColor). Add MyGUI 3.4.0's own GLSL ES pair (MIT) to mygui.zip. MYGUI_SRC: MyGUI3.4.0 checkout.

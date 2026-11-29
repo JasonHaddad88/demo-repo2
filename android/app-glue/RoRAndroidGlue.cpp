@@ -3,6 +3,7 @@
 #include "AssetManifest.h"
 #include "ContentPacks.h"
 #include "TextInput.h"
+#include "TouchControls.h"
 
 #include <OISAndroid.h>
 
@@ -14,6 +15,7 @@
 #include <android_native_app_glue.h>
 #include <jni.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cmath>
 #include <cstdio>
@@ -89,11 +91,22 @@ void InjectTypedText()
     }
 }
 
+int g_screen_w = 1, g_screen_h = 1;
+
 void UpdateScreenSize()
 {
     if (g_app && g_app->window)
-        OIS::Android::setScreenSize(ANativeWindow_getWidth(g_app->window), ANativeWindow_getHeight(g_app->window));
+    {
+        g_screen_w = std::max(1, (int)ANativeWindow_getWidth(g_app->window));
+        g_screen_h = std::max(1, (int)ANativeWindow_getHeight(g_app->window));
+        OIS::Android::setScreenSize(g_screen_w, g_screen_h);
+    }
 }
+
+// On-screen driving controls: their keys go to the OIS shim like a hardware keyboard's.
+RoRAndroid::TouchControls g_touch_controls([](int key, bool down) {
+    OIS::Android::injectKey((OIS::KeyCode)key, down);
+});
 
 void OnAppCmd(android_app* app, int32_t cmd)
 {
@@ -180,26 +193,66 @@ int32_t OnGamepadMotion(AInputEvent* ev)
     return 1;
 }
 
+// Touch: fingers that land on an on-screen control belong to it (TouchControls); of the others, the
+// first drives the cursor and the left button, and a second one holds the right button, which RoR uses
+// to rotate the camera.
+int g_mouse_pointer = -1, g_right_button_pointer = -1;
+
 int32_t OnPointerMotion(AInputEvent* ev)
 {
-    // First finger drives the cursor and the left button; a second finger holds the right button,
-    // which RoR uses to rotate the camera. (Dedicated on-screen driving controls come later.)
-    const int32_t action = AMotionEvent_getAction(ev) & AMOTION_EVENT_ACTION_MASK;
-    OIS::Android::injectPointerMove((int)AMotionEvent_getX(ev, 0), (int)AMotionEvent_getY(ev, 0));
+    const int32_t raw = AMotionEvent_getAction(ev);
+    const int32_t action = raw & AMOTION_EVENT_ACTION_MASK;
+    const size_t index = (size_t)((raw & AMOTION_EVENT_ACTION_POINTER_INDEX_MASK) >> AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT);
+    const auto nx = [&](size_t i) { return AMotionEvent_getX(ev, i) / (float)g_screen_w; };
+    const auto ny = [&](size_t i) { return AMotionEvent_getY(ev, i) / (float)g_screen_h; };
+    const auto move_cursor = [&](size_t i) {
+        OIS::Android::injectPointerMove((int)AMotionEvent_getX(ev, i), (int)AMotionEvent_getY(ev, i));
+    };
+
     switch (action) {
     case AMOTION_EVENT_ACTION_DOWN:
-        OIS::Android::injectPointerButton(OIS::MB_Left, true);
+    case AMOTION_EVENT_ACTION_POINTER_DOWN: {
+        const int id = AMotionEvent_getPointerId(ev, index);
+        if (g_touch_controls.PointerDown(id, nx(index), ny(index))) break;
+        if (g_mouse_pointer < 0) {
+            g_mouse_pointer = id;
+            move_cursor(index);
+            OIS::Android::injectPointerButton(OIS::MB_Left, true);
+        } else if (g_right_button_pointer < 0) {
+            g_right_button_pointer = id;
+            OIS::Android::injectPointerButton(OIS::MB_Right, true);
+        }
         break;
-    case AMOTION_EVENT_ACTION_POINTER_DOWN:
-        OIS::Android::injectPointerButton(OIS::MB_Right, true);
+    }
+    case AMOTION_EVENT_ACTION_MOVE:
+        for (size_t i = 0; i < AMotionEvent_getPointerCount(ev); ++i) {
+            const int id = AMotionEvent_getPointerId(ev, i);
+            if (g_touch_controls.PointerMove(id, nx(i), ny(i))) continue;
+            if (id == g_mouse_pointer) move_cursor(i);
+        }
         break;
     case AMOTION_EVENT_ACTION_POINTER_UP:
-        OIS::Android::injectPointerButton(OIS::MB_Right, false);
+    case AMOTION_EVENT_ACTION_UP: {
+        const int id = AMotionEvent_getPointerId(ev, index);
+        if (g_touch_controls.PointerUp(id)) break;
+        if (id == g_right_button_pointer) {
+            g_right_button_pointer = -1;
+            OIS::Android::injectPointerButton(OIS::MB_Right, false);
+        } else if (id == g_mouse_pointer) {
+            g_mouse_pointer = -1;
+            move_cursor(index);
+            OIS::Android::injectPointerButton(OIS::MB_Left, false);
+        }
         break;
-    case AMOTION_EVENT_ACTION_UP:
+    }
     case AMOTION_EVENT_ACTION_CANCEL:
-        OIS::Android::injectPointerButton(OIS::MB_Right, false);
-        OIS::Android::injectPointerButton(OIS::MB_Left, false);
+        g_touch_controls.CancelAll();
+        if (g_right_button_pointer >= 0) OIS::Android::injectPointerButton(OIS::MB_Right, false);
+        if (g_mouse_pointer >= 0) OIS::Android::injectPointerButton(OIS::MB_Left, false);
+        g_mouse_pointer = g_right_button_pointer = -1;
+        break;
+    case AMOTION_EVENT_ACTION_HOVER_MOVE:   // mouse/stylus hovering
+        move_cursor(0);
         break;
     case AMOTION_EVENT_ACTION_SCROLL:
         OIS::Android::injectWheel((int)(AMotionEvent_getAxisValue(ev, AMOTION_EVENT_AXIS_VSCROLL, 0) * 120));
@@ -341,6 +394,21 @@ extern "C" void RoRAndroid_SetTextInputActive(int active)
     g_text_input_active = active;
     g_env->CallVoidMethod(g_app->activity->clazz, g_set_text_input_active, (jboolean)active);
     if (g_env->ExceptionCheck()) g_env->ExceptionClear();
+}
+
+extern "C" void RoRAndroid_SetTouchControlsMode(int mode)
+{
+    g_touch_controls.SetMode(mode);
+}
+
+extern "C" int RoRAndroid_GetTouchButtons(RoRAndroid_TouchButton* out, int max)
+{
+    int n = 0;
+    for (size_t i = 0; i < g_touch_controls.ButtonCount() && n < max; ++i, ++n) {
+        const RoRAndroid::TouchControls::Button& b = g_touch_controls.GetButton(i);
+        out[n] = {b.x0, b.y0, b.x1, b.y1, g_touch_controls.GetLabel(i), g_touch_controls.IsPressed(i) ? 1 : 0};
+    }
+    return n;
 }
 
 extern "C" int RoRAndroid_PumpEvents(void)

@@ -84,6 +84,13 @@ jobs:
             ./text_input_test
           done
 
+      - name: On-screen driving controls
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            -Iandroid/app-glue -Iandroid/ois-shim/include \
+            android/app-glue/tests/touch_controls_test.cpp android/app-glue/TouchControls.cpp -o touch_controls_test
+          ./touch_controls_test
+
       - name: Content-pack unzip (fixtures + smallest official pack)
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -Iandroid/app-glue \

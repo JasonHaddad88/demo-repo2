@@ -52,7 +52,7 @@ cmake -S ror-src -B ror-build -G Ninja \
   -DOIS_SHIM_PREFIX="$PWD/ois-android" \
   -DCMAKE_CXX_STANDARD_LIBRARIES="$OGRE/lib/libcpufeatures.a" \
   -DCMAKE_SHARED_LINKER_FLAGS="-Wl,--error-limit=0" \
-  -DROR_ANDROID_GLUE_SOURCES="$CI/../app-glue/RoRAndroidGlue.cpp;$CI/../app-glue/ContentPacks.cpp;$CI/../app-glue/TextInput.cpp;$CI/../app-glue/MiniUnzip.cpp;$NDK/sources/android/native_app_glue/android_native_app_glue.c" \
+  -DROR_ANDROID_GLUE_SOURCES="$CI/../app-glue/RoRAndroidGlue.cpp;$CI/../app-glue/ContentPacks.cpp;$CI/../app-glue/TextInput.cpp;$CI/../app-glue/TouchControls.cpp;$CI/../app-glue/MiniUnzip.cpp;$NDK/sources/android/native_app_glue/android_native_app_glue.c" \
   -DROR_ANDROID_GLUE_INCLUDE_DIRS="$CI/../app-glue;$NDK/sources/android/native_app_glue;$PWD/ois-android/include/ois" \
   -DROR_USE_PCH=ON -DROR_CREATE_CONTENT_FOLDER=OFF -DROR_BUILD_DOC_DOXYGEN=OFF \
   > ror-configure.log 2>&1

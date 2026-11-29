@@ -39,6 +39,21 @@ void RoRAndroid_SetSurfaceCallbacks(RoRAndroid_SurfaceLostFn lost, RoRAndroid_Su
 /// Typed text arrives as OIS key events (text characters, Backspace, Return).
 void RoRAndroid_SetTextInputActive(int active);
 
+/// On-screen driving controls (TouchControls.h). RoR reports each frame what the player is doing:
+/// 0 = no controls (menus, paused, typing), 1 = on foot, 2 = driving a vehicle (patch 0011).
+void RoRAndroid_SetTouchControlsMode(int mode);
+
+/// A control button to draw, in normalized screen coordinates ((0,0) top-left, (1,1) bottom-right).
+typedef struct RoRAndroid_TouchButton
+{
+    float x0, y0, x1, y1;
+    const char* label;
+    int pressed;
+} RoRAndroid_TouchButton;
+
+/// Fills up to max buttons for the current mode; returns how many (0 when the controls are hidden).
+int RoRAndroid_GetTouchButtons(RoRAndroid_TouchButton* out, int max);
+
 #ifdef __cplusplus
 }
 #endif

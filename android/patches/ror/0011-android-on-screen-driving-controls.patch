@@ -1,0 +1,38 @@
+diff --git a/source/main/main.cpp b/source/main/main.cpp
+index 252c565..2e99232 100644
+--- a/source/main/main.cpp
++++ b/source/main/main.cpp
+@@ -2229,6 +2229,33 @@ int main(int argc, char *argv[])
+ 
+             // Early GUI updates which require halted physics
+             App::GetGuiManager()->NewImGuiFrame(dt);
++#ifdef __ANDROID__
++            // On-screen driving controls (android/app-glue/TouchControls.h): vehicle keys while driving,
++            // walking keys on foot; hidden in menus, while paused and while a text field is focused.
++            {
++                int touch_mode = 0;
++                if (App::app_state->getEnum<AppState>() == AppState::SIMULATION &&
++                    App::sim_state->getEnum<SimState>() == SimState::RUNNING &&
++                    !ImGui::GetIO().WantTextInput)
++                {
++                    touch_mode = App::GetGameContext()->GetPlayerActor() ? 2 : 1;
++                }
++                RoRAndroid_SetTouchControlsMode(touch_mode);
++                RoRAndroid_TouchButton buttons[16];
++                const int num_buttons = RoRAndroid_GetTouchButtons(buttons, 16);
++                ImDrawList* drawlist = ImGui::GetForegroundDrawList();
++                const ImVec2 screen = ImGui::GetIO().DisplaySize;
++                for (int i = 0; i < num_buttons; ++i)
++                {
++                    const ImVec2 a(buttons[i].x0 * screen.x, buttons[i].y0 * screen.y);
++                    const ImVec2 b(buttons[i].x1 * screen.x, buttons[i].y1 * screen.y);
++                    drawlist->AddRectFilled(a, b, buttons[i].pressed ? IM_COL32(255, 255, 255, 110) : IM_COL32(255, 255, 255, 40), 12.f);
++                    drawlist->AddRect(a, b, IM_COL32(255, 255, 255, 150), 12.f, ImDrawCornerFlags_All, 2.f);
++                    const ImVec2 text = ImGui::CalcTextSize(buttons[i].label);
++                    drawlist->AddText(ImVec2((a.x + b.x - text.x) * 0.5f, (a.y + b.y - text.y) * 0.5f), IM_COL32(255, 255, 255, 230), buttons[i].label);
++                }
++            }
++#endif
+             if (App::app_state->getEnum<AppState>() == AppState::SIMULATION)
+             {
+                 OgreProfile("Scene and GUI");
