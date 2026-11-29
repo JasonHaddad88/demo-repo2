@@ -51,4 +51,12 @@ row "Screenshot" "$(du -h "$OUT/screen.png" 2>/dev/null | cut -f1) (artifact emu
   grep -E -A25 'Fatal signal|FATAL EXCEPTION|Abort message|\*\*\* \*\*\* \*\*\*' "$OUT/logcat.txt" | head -80; echo '```'; echo "</details>"
 } >> "$SUMMARY"
 
+# Also print the diagnostics to the job log (readable without downloading the artifact).
+echo "================ RigsOfRods logcat ================"; tail -60 "$OUT/logcat-ror.txt"
+echo "================ RoR.log (tail) ================"; tail -60 "$OUT/RoR.log" 2>/dev/null
+echo "================ crash ================"
+grep -E -A40 'Fatal signal|FATAL EXCEPTION|Abort message|\*\*\* \*\*\* \*\*\*' "$OUT/logcat.txt" | head -120
+echo "================ app log lines (pid) ================"
+PID_LINES="$(grep -E 'local\.ror\.android|RigsOfRods|OGRE|libRoR' "$OUT/logcat.txt" | tail -60)"; echo "$PID_LINES"
+
 [ "$RESULT" = "still running after ${RUN_SECS}s" ]
