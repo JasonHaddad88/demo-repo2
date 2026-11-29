@@ -38,8 +38,19 @@ done
 echo "native libraries:"; ls -la "$LIBS"
 
 # APK.
-(cd "$CI/../apk" && ROR_ASSETS_DIR="$WORK/assets" ROR_JNILIBS_DIR="$WORK/jniLibs" \
-  ROR_VERSION_CODE="${GITHUB_RUN_NUMBER:-1}" ROR_VERSION_NAME="$STAMP" \
-  gradle --no-daemon --stacktrace assembleDebug)
+# Maven Central / Google Maven occasionally answer 429 (Too Many Requests) to CI runners: retry the
+# build (Gradle keeps what it already downloaded) with a growing pause before giving up.
+for attempt in 1 2 3 4; do
+  if (cd "$CI/../apk" && ROR_ASSETS_DIR="$WORK/assets" ROR_JNILIBS_DIR="$WORK/jniLibs" \
+        ROR_VERSION_CODE="${GITHUB_RUN_NUMBER:-1}" ROR_VERSION_NAME="$STAMP" \
+        gradle --no-daemon --stacktrace assembleDebug > "$WORK/gradle-$attempt.log" 2>&1); then
+    tail -5 "$WORK/gradle-$attempt.log"; break
+  fi
+  echo "=== Gradle attempt $attempt failed:"; { grep -E 'FAILURE|What went wrong|Could not|error:|status code' "$WORK/gradle-$attempt.log" || true; } | head -15
+  if [ "$attempt" = 4 ] || ! grep -qE 'status code (429|5[0-9][0-9])|Connection reset|timed out|Could not (GET|HEAD|resolve)' "$WORK/gradle-$attempt.log"; then
+    tail -60 "$WORK/gradle-$attempt.log"; exit 1   # not a network hiccup, or out of retries
+  fi
+  sleep $(( attempt * 45 ))
+done
 cp "$CI/../apk/app/build/outputs/apk/debug/app-debug.apk" "$OUT/RigsOfRods-debug.apk"
 echo "APK: $OUT/RigsOfRods-debug.apk ($(du -h "$OUT/RigsOfRods-debug.apk" | cut -f1))"

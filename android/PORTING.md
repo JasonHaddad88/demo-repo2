@@ -391,3 +391,9 @@ content as upstream): `managed_mats_vehicles.material(103)` can't find `Shadows/
 - Real issue: OGRE's terrain material generator (SM2 profile, GLSL ES) programs fail with "Failed to
   preprocess shader OgreTerrain/.../sm2/{vp,fp}/{hlod,llod,comp}" → terrain renders blank. The test
   now runs the terrain phase on foot (no vehicle) and prints OGRE's preprocessor/compiler messages.
+
+### Run 38: APK job hit Maven Central rate limiting (429)
+Gradle failed downloading a dependency POM with "status code 429 (Too Many Requests)" — transient,
+not a build problem, but it blocked the emulator test. `build-apk.sh` now retries Gradle up to 4 times
+(45/90/135 s pauses) when the failure looks like a network error (429/5xx/reset/timeout/Could not
+GET), and fails immediately on real build errors. Loop checked locally with a fake gradle.
