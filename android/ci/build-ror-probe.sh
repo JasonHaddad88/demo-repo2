@@ -12,6 +12,12 @@ if [ ! -d ror-src/.git ]; then
   git init -q ror-src
   git -C ror-src fetch -q --depth 1 https://github.com/RigsOfRods/rigs-of-rods.git "$ROR_SHA"
   git -C ror-src checkout -q FETCH_HEAD
+  # Our Android patches against this RoR commit (android/patches/ror/*.patch).
+  for p in "$CI"/../patches/ror/*.patch; do
+    [ -e "$p" ] || continue
+    git -C ror-src apply --whitespace=nowarn "$p" || { echo "=== patch failed: $p ==="; exit 1; }
+    echo "applied $(basename "$p")"
+  done
 fi
 
 conan install "$CI/ror-deps" -pr:h "$PROFILE" -pr:b default --build=missing \
@@ -35,7 +41,8 @@ printf 'MyGUI: %s %s %s\nCaelum: %s %s\nOGRE: %s\n' "$MYGUI_INC" "$MYGUI_ENGINE"
 
 cmake -S ror-src -B ror-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PWD/conan-out/conan_toolchain.cmake" -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
+  -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_C_FLAGS="-w" \
+  -DCMAKE_CXX_FLAGS="-w -D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR" \
   -DCMAKE_MODULE_PATH="$CI/cmake/modules" \
   -DCMAKE_PROJECT_INCLUDE="$CI/cmake/ogre-consumer.cmake" -DOGRE_DEPS_DIR="$OGRE/deps" \
   -DOGRE_DIR="$OGRE_CFG_DIR" \

@@ -72,6 +72,19 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    `OISAndroid.h` is the injection API the app shell will call: touch to pointer, hardware or soft
    keyboard (`AKEYCODE_*` to scan code), and gamepads. Because the shim keeps the OIS interface, RoR's
    `InputEngine`, key bindings and input maps stay unchanged.
+
+   **Second probe (run 7, with the shim and RoR's precompiled header):** failures dropped from 187
+   compile steps to 2, and the OIS errors are gone. The two that remain:
+   - `pch.h` fails because Caelum's headers use `std::auto_ptr`, which C++17 removed. Desktop builds use
+     libstdc++, which still ships it; the NDK's libc++ only does with an opt-in define. CI now passes
+     `-D_LIBCPP_ENABLE_CXX17_REMOVED_AUTO_PTR` for RoR. Since every RoR file uses `pch.h`, this one error
+     was blocking the rest of the compile.
+   - `scriptstdstring.cpp`, RoR's bundled AngelScript add-on, has a misplaced `#endif`. On Android the
+     `uselocale()` declaration is skipped but its use is not. This is fixed by
+     `android/patches/ror/0001-scriptstdstring-fix-android-locale-guard.patch`.
+
+   Patches against the pinned RoR commit live in `android/patches/ror/` and are applied in order by
+   `build-ror-probe.sh`.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
 4. **Shaders ported** to GLSL ES for the default terrain and trucks.
 5. **Touch controls**: on-screen steering, throttle, and brake, plus tilt steering, gamepad support,
