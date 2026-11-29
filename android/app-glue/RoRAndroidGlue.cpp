@@ -397,6 +397,7 @@ extern "C" void RoRAndroid_SetTextInputActive(int active)
     active = active ? 1 : 0;
     if (active == g_text_input_active || !g_env || !g_set_text_input_active) return;
     g_text_input_active = active;
+    ROR_LOGI("soft keyboard: %s (RoR text field %s)", active ? "show" : "hide", active ? "focused" : "unfocused");
     g_env->CallVoidMethod(g_app->activity->clazz, g_set_text_input_active, (jboolean)active);
     if (g_env->ExceptionCheck()) g_env->ExceptionClear();
 }

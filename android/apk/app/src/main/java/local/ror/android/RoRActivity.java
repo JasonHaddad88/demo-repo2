@@ -44,12 +44,14 @@ public class RoRActivity extends NativeActivity {
                 if (imm == null || mTextView == null) return;
                 if (active) {
                     mTextView.resetComposing();
+                    mTextView.setEditing(true);
                     mTextView.requestFocus();
                     imm.restartInput(mTextView);
                     imm.showSoftInput(mTextView, 0);
                 } else {
                     imm.hideSoftInputFromWindow(mTextView.getWindowToken(), 0);
                     mTextView.clearFocus();
+                    mTextView.setEditing(false);
                 }
             }
         });
@@ -58,17 +60,25 @@ public class RoRActivity extends NativeActivity {
     /** Invisible editor view that forwards input-method text to native code. */
     static final class TextInputView extends View {
         private int mComposingLength = 0;   // characters of uncommitted (composing) text already sent
+        private boolean mEditing = false;   // only while RoR wants text; otherwise not a focus/IME target
 
         TextInputView(Context context) {
             super(context);
-            setFocusable(true);
-            setFocusableInTouchMode(true);
+            // Not focusable until RoR asks for text: a focusable editor view gets the window's initial
+            // focus and Android opens the keyboard for it at startup (covering the game's controls).
+            setEditing(false);
+        }
+
+        void setEditing(boolean editing) {
+            mEditing = editing;
+            setFocusable(editing);
+            setFocusableInTouchMode(editing);
         }
 
         void resetComposing() { mComposingLength = 0; }
 
         @Override
-        public boolean onCheckIsTextEditor() { return true; }
+        public boolean onCheckIsTextEditor() { return mEditing; }
 
         @Override
         public InputConnection onCreateInputConnection(EditorInfo outAttrs) {

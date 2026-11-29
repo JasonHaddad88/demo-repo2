@@ -1,21 +1,25 @@
 diff --git a/source/main/main.cpp b/source/main/main.cpp
-index 2e99232..b5d3055 100644
+index 2e99232..589b0c2 100644
 --- a/source/main/main.cpp
 +++ b/source/main/main.cpp
-@@ -2241,6 +2241,17 @@ int main(int argc, char *argv[])
+@@ -2241,6 +2241,21 @@ int main(int argc, char *argv[])
                      touch_mode = App::GetGameContext()->GetPlayerActor() ? 2 : 1;
                  }
                  RoRAndroid_SetTouchControlsMode(touch_mode);
-+                // Diagnostics for testing without seeing the screen: the player vehicle's speed every 3 s
-+                // while driving (the emulator test drives with the on-screen controls).
-+                static float s_speed_log_timer = 0.f;
-+                s_speed_log_timer += dt;
-+                if (touch_mode == 2 && s_speed_log_timer > 3.f)
++                // Diagnostics for testing without seeing the screen, every 3 s in simulation: the player
++                // vehicle's speed while driving, otherwise why the on-screen controls aren't in driving mode.
++                static float s_android_log_timer = 0.f;
++                s_android_log_timer += dt;
++                if (App::app_state->getEnum<AppState>() == AppState::SIMULATION && s_android_log_timer > 3.f)
 +                {
-+                    s_speed_log_timer = 0.f;
++                    s_android_log_timer = 0.f;
 +                    const ActorPtr& actor = App::GetGameContext()->GetPlayerActor();
-+                    LOG(fmt::format("[RoR|Android] driving: speed {:.1f} m/s, wheel speed {:.1f} m/s",
-+                        actor->getSpeed(), actor->getWheelSpeed()));
++                    if (touch_mode == 2)
++                        LOG(fmt::format("[RoR|Android] driving: speed {:.1f} m/s, wheel speed {:.1f} m/s",
++                            actor->getSpeed(), actor->getWheelSpeed()));
++                    else
++                        LOG(fmt::format("[RoR|Android] touch controls mode {}: sim_state {}, player actor {}, ImGui WantTextInput {}",
++                            touch_mode, App::sim_state->getInt(), actor ? "yes" : "no", ImGui::GetIO().WantTextInput));
 +                }
                  RoRAndroid_TouchButton buttons[16];
                  const int num_buttons = RoRAndroid_GetTouchButtons(buttons, 16);

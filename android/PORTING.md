@@ -466,3 +466,12 @@ touch-controls mode change: the touches never reached the app's input queue. Sus
 soft keyboard (an ImGui text field focused → WantTextInput → controls hidden, keyboard covers the
 buttons). Run 47 records `dumpsys window` focus / `dumpsys input_method` at drive time and prints
 ANR / InputDispatcher / IME lines from the terrain run.
+
+### Run 47: the soft keyboard was open over the drive buttons — since app start
+At drive time `dumpsys input_method` showed `mInputShown=true` with RoRActivity's hidden 1x1 editor
+view as the served view; the keyboard app activated right at startup, before RoR's main loop. The
+view was focusable from the start, so it got the window's initial focus and Android opened the
+keyboard for it — on a phone the keyboard would also pop up at launch. Fix: the view is focusable and
+reports itself as a text editor only while RoR wants text (`setEditing()`); the glue logs every
+keyboard show/hide request; patch 0013 also logs, every 3 s in simulation, why the touch controls
+aren't in driving mode (sim_state, player actor, ImGui WantTextInput).
