@@ -120,6 +120,10 @@ grep -iE 'terrain|terrn|actor|spawn|ErrorPopupDialog|Exception' "$OUT/logcat-ter
 echo "================ terrain run: shader preprocessor / compiler messages ================"
 # OGRE's GLSL preprocessor reports "line N: <error>"; compiler logs follow "compile log" / "error:".
 grep -E ' OGRE    : (line [0-9]+:|.*([Cc]ompile log|GLSL|ERROR:|error:))' "$OUT/logcat-terrain.txt" | sort | uniq -c | sort -rn | head -30
+echo "--- first 'GLSL preprocess debug' dump (OGRE patch in build-ogre.sh)"
+grep -n -m1 'GLSL preprocess debug' "$OUT/logcat-terrain.txt" | cut -d: -f1 | while read -r n; do
+  sed -n "${n},$(( n + 70 ))p" "$OUT/logcat-terrain.txt" | grep -E ' OGRE ' | cut -c1-260
+done
 echo "--- context of the first preprocess failure"
 grep -n -m1 'Failed to preprocess shader' "$OUT/logcat-terrain.txt" | cut -d: -f1 | while read -r n; do
   sed -n "$(( n > 12 ? n - 12 : 1 )),${n}p" "$OUT/logcat-terrain.txt" | grep -E ' OGRE ' | cut -c1-300

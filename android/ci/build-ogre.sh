@@ -65,6 +65,30 @@ if "RoR Android port" not in s:
 print("patched OgreViewport.cpp (Android: RTSS material scheme)")
 PY
 
+# Diagnostics: when OGRE's GLSL preprocessor rejects a shader it only says "Failed to preprocess
+# shader <name>". Log why (error vs. empty output), the source size/defines and the start of the
+# source, so terrain-generator shader failures on GLES can be debugged from logcat.
+python3 - ogre-src/RenderSystems/GLSupport/src/GLSL/OgreGLSLShaderCommon.cpp <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = ("        if (!out || !out_size)\n"
+       "            // Failed to preprocess, break out\n"
+       "            OGRE_EXCEPT(Exception::ERR_RENDERINGAPI_ERROR, \"Failed to preprocess shader \" + mName);\n")
+new = ("        if (!out || !out_size)\n"
+       "        {\n"
+       "            // RoR Android port: say why, and show the source.\n"
+       "            LogManager::getSingleton().logMessage(\"GLSL preprocess debug: \" + mName +\n"
+       "                (out ? \" produced empty output\" : \" returned an error\") + \", source \" +\n"
+       "                StringConverter::toString(src_len) + \" bytes, defines '\" + mPreprocessorDefines +\n"
+       "                \"':\\n\" + mSource.substr(0, 1500), LML_CRITICAL);\n"
+       "            OGRE_EXCEPT(Exception::ERR_RENDERINGAPI_ERROR, \"Failed to preprocess shader \" + mName);\n"
+       "        }\n")
+if "RoR Android port: say why" not in s:
+    assert s.count(old) == 1, "OgreGLSLShaderCommon.cpp: preprocess failure site not found"
+    s = s.replace(old, new); open(p, "w").write(s)
+print("patched OgreGLSLShaderCommon.cpp (preprocess failure diagnostics)")
+PY
+
 cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \

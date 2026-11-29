@@ -397,3 +397,11 @@ Gradle failed downloading a dependency POM with "status code 429 (Too Many Reque
 not a build problem, but it blocked the emulator test. `build-apk.sh` now retries Gradle up to 4 times
 (45/90/135 s pauses) when the failure looks like a network error (429/5xx/reset/timeout/Could not
 GET), and fails immediately on real build errors. Loop checked locally with a fake gradle.
+
+### Run 39 ✅: RoR runs 180 s in the simple2 terrain (on foot) — terrain shaders still fail
+Main-menu phase 300 s clean; terrain phase (`-map simple2.terrn2`, on foot) loads the terrain and
+stays up the full 180 s with no crash and no error popup. The OgreTerrain SM2 GLSL ES programs
+(hlod/llod/comp, vp+fp) still fail "Failed to preprocess shader" with no `line N:` preprocessor error
+logged, i.e. `CPreprocessor::Parse` returned TK_ERROR without reporting, or empty output.
+Diagnostic OGRE patch (build-ogre.sh, OgreGLSLShaderCommon.cpp): on that failure log which case it is,
+source size, preprocessor defines and the first 1500 chars of the source; the emulator test prints it.
