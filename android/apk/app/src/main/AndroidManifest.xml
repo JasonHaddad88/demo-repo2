@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rigs of Rods for Android: a NativeActivity that loads libRoR.so (android/app-glue). No Java code. -->
+<!-- Rigs of Rods for Android: a NativeActivity that loads libRoR.so (android/app-glue), plus a small
+     Java activity that installs mod .zip files shared/opened from other apps. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- OGRE's GLES2 render system uses OpenGL ES 3 where available; every Android 10 device has it. -->
@@ -9,7 +10,7 @@
 
     <application
         android:label="Rigs Of Rods"
-        android:hasCode="false"
+        android:hasCode="true"
         android:allowBackup="false"
         android:appCategory="game"
         android:isGame="true">
@@ -25,6 +26,26 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- "Install in Rigs Of Rods": copies a mod .zip into .rigsofrods/mods/ (ImportModActivity.java). -->
+        <activity
+            android:name=".ImportModActivity"
+            android:exported="true"
+            android:label="Install in Rigs Of Rods"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+                <data android:mimeType="application/x-zip-compressed" />
+                <data android:mimeType="application/x-zip" />
+                <!-- browsers often label downloads generically; the activity checks for a real zip -->
+                <data android:mimeType="application/octet-stream" />
             </intent-filter>
         </activity>
     </application>

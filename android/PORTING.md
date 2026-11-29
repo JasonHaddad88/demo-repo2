@@ -185,7 +185,23 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      the APK must contain only redistributable content:
      - **Bundled in the APK:** RoR's game files plus the official base content (`RigsOfRods/content`,
        GPLv3): the DAF semi and trailers, plus the Agora and Simple2 terrains.
-     - **Official content packs** (Light Vehicles, Heavy Equipment, Loads, Air & Sea, Trains,
+     - **Individual cars and maps (default):** RoR's in-game **repository browser** (main menu and top
+       bar). It lists mods from `v2.api.rigsofrods.org` and downloads one vehicle, terrain, skin or
+       addon part at a time from `forum.rigsofrods.org` into `mods/`. The owner asked for per-item
+       downloads, so the bulk pack download below is now **opt-in**.
+     - **Installing mods from the phone:** `ImportModActivity` ("Install in Rigs Of Rods") accepts a
+       mod `.zip` via "Open with" or "Share" from a browser or file manager. It checks the zip
+       signature, sanitizes the file name, and copies the file into `.rigsofrods/mods/`. This matters
+       because `Android/data` is hard to reach on Android 11 and later.
+     - **Modding inside RoR:**
+       - Tuning menu: remove or keep props, flexbodies, flares, exhausts, managed materials and wheels,
+         and save tuneups per vehicle.
+       - Addon parts: add props, flexbodies, flares and materials.
+       - Skins.
+       - Vehicle `.truck` files are plain text for deeper edits (engine, gears, suspension).
+     - **Known gap:** text entry needs the Android soft keyboard, which isn't wired up yet (it needs
+       JNI). Searching the repository by name won't work until it is; browsing by category does.
+     - **Official content packs, opt-in** (create `.rigsofrods/download-official-packs`) (Light Vehicles, Heavy Equipment, Loads, Air & Sea, Trains,
        Terrains; about 2.9 GB, from the URLs RoR's own installer uses): the app downloads them on the
        device. Nothing is redistributed, and the APK stays small. `android/app-glue/ContentPacks.cpp` runs
        on a background thread at startup:
@@ -196,7 +212,7 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
          where RoR's installer would put it.
 
        New packs appear when RoR next starts. Creating `.rigsofrods/no-content-download` in the user
-       folder disables downloads, for example on mobile data. In host tests the unzip matches system
+       folder used to disable downloads; it is replaced by the opt-in file above. In host tests the unzip matches system
        `unzip` byte for byte on the real Trains pack.
      - **Everything else:** RoR's in-game mod repository browser. The user folder (including `mods/`)
        is in `Android/data/local.ror.android/files/.rigsofrods/`, so downloaded `.zip` mods can be

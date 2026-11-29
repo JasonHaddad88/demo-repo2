@@ -93,8 +93,10 @@ bool Download(const ContentPack& pack, const std::string& dest, const std::strin
 
 void InstallPacks(std::string game_dir, std::string user_dir)
 {
-    if (FileExists(user_dir + "/.rigsofrods/no-content-download")) {
-        PACK_LOG("content pack download disabled (.rigsofrods/no-content-download)");
+    // Opt-in: by default players pick individual vehicles and terrains in RoR's in-game repository
+    // browser. Creating this file downloads all six official packs (about 2.9 GB) instead.
+    if (!FileExists(user_dir + "/.rigsofrods/download-official-packs")) {
+        PACK_LOG("official content packs: not requested (create .rigsofrods/download-official-packs to get all six)");
         return;
     }
     const std::string content = game_dir + "/content";

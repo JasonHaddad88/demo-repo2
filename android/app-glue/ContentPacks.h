@@ -23,9 +23,10 @@ struct ContentPack {
 extern const ContentPack kOfficialContentPacks[];
 extern const size_t kNumOfficialContentPacks;
 
-/// Start a background thread that installs every official pack that is not installed yet.
+/// Start a background thread that installs every official pack that is not installed yet, but only
+/// if the player opted in by creating <user_dir>/.rigsofrods/download-official-packs. Otherwise
+/// vehicles and terrains are downloaded individually through RoR's in-game repository browser.
 /// `game_dir` is RoR's process dir (holds content/ and cacert.pem); `user_dir` is $HOME.
-/// Creating <user_dir>/.rigsofrods/no-content-download disables it (e.g. to avoid mobile data).
 void StartContentPackDownloads(const std::string& game_dir, const std::string& user_dir);
 
 } // namespace RoRAndroid
