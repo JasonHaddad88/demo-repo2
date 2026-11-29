@@ -28,6 +28,16 @@ zip_subdirs() {   # <src-dir> <dest-dir>: one deterministic zip per subfolder, c
 }
 
 zip_subdirs "$ROR/resources" "$OUT/resources"
+
+# MyGUI 3.4.0's Ogre platform loads its shaders as MyGUI_VP.<lang> / MyGUI_FP.<lang>; RoR ships them as
+# MyGUI_Ogre_*.<lang> (and its GLSL ES fragment shader declares '#version 300 es' but uses
+# gl_FragColor). Add MyGUI 3.4.0's own GLSL ES pair (MIT) to mygui.zip. MYGUI_SRC: MyGUI3.4.0 checkout.
+if [ -n "${MYGUI_SRC:-}" ]; then
+  (cd "$MYGUI_SRC/Media/MyGUI_Media" && zip -q -X "$OUT/resources/mygui.zip" MyGUI_VP.glsles MyGUI_FP.glsles)
+  unzip -l "$OUT/resources/mygui.zip" | grep -q ' MyGUI_FP.glsles$' || { echo "MyGUI shaders not added" >&2; exit 1; }
+else
+  echo "warning: MYGUI_SRC not set; mygui.zip has no MyGUI_VP/FP.glsles (GUI will fail on GLES)" >&2
+fi
 cp -r "$ROR/resources/managed_materials" "$OUT/resources/managed_materials"
 
 mkdir -p "$OUT/languages"

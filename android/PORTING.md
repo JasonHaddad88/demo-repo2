@@ -286,3 +286,16 @@ added as a Zip archive, then RoR fails "Faulty resource folder": `SetUpConfigSke
 zip entry. `stage-game-files.sh` zipped files only; it now adds directory entries too (checked locally:
 skeleton.zip → 8 dir entries: cache, config, logs, mods, repo_attachments, savegames, screenshots,
 thumbnails). MiniUnzip already skips directory entries.
+
+### Run 30: through 13 startup steps, stops at GUI
+Config skeleton fixed. RoR now gets through overlay system, base resource packs, language, content
+manager, gfx scene and camera, then MyGUI fails: `Unable to derive resource group for MyGUI_VP.glsles`.
+MyGUI 3.4.0's Ogre platform loads `MyGUI_VP/FP.<lang>`; RoR ships `MyGUI_Ogre_VP/FP.<lang>` (and its
+GLSL ES fragment shader says `#version 300 es` but uses `gl_FragColor`). The APK job now fetches the
+MyGUI3.4.0 tag and staging adds MyGUI's own GLSL ES pair (MIT) to mygui.zip (`MYGUI_SRC`).
+
+Non-fatal, for later:
+- OgreCore: `StdQuad_Tex2a/Tex3/Tex4_vp.glsles` missing (compositor quads; RoR only ships StdQuad_vp.glsles).
+- `*.fontdef`: OGRE 1.11's script compiler wants the `font` keyword before each definition (legacy
+  syntax); overlay fonts (Vera, cent, cyberbit, highcontrast) fail to parse → debug overlays.
+- `languages/en/ror.mo` missing is expected (English is the source language).
