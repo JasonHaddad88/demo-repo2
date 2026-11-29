@@ -52,7 +52,7 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    | OIS | 🔄 replaced by `android/ois-shim`: our own implementation of the OIS interface RoR uses, fed by Android input events. Host tests run under ASan/UBSan in CI. |
    | discord-rpc | ⛔ desktop only: off on Android |
 2. **RoR compiles and links** for Android, with OIS replaced by a stub, Discord turned off, and the
-   platform code patched. *(started: the `ror-probe` CI job configures upstream RoR against the builds
+   platform code patched. ✅ *Done in CI run 12: 0 failed build steps of about 278.* *(started: the `ror-probe` CI job configures upstream RoR against the builds
    above with a stub OIS (`android/ci/cmake/modules/FindOIS.cmake`), compiles with `-k 0`, and prints a
    per-subsystem error tally in the job summary. The job is expected to fail for now.)*
 
@@ -114,9 +114,31 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    `lib/libcpufeatures.a` in the OGRE artifact, and the probe appends it to the link line
    (`CMAKE_CXX_STANDARD_LIBRARIES`).
 
-   Next: the link step. RoR builds a desktop executable; on Android it has to become the shared library
-   that a NativeActivity loads. That work overlaps with milestone 3.
+   **Seventh probe (run 12): Rigs of Rods compiles and links for Android arm64.** 0 failed build steps.
+   The job is now a required CI check.
+
+   The full changes on top of upstream RoR for this milestone are:
+   - the OIS shim
+   - three small patches (`android/patches/ror/`)
+   - CMake wiring in `android/ci/`
+
+   The result is still a desktop-style executable; milestone 3 turns it into something Android can run.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
+   Plan:
+   - **Native library.** Build RoR as `libRigsOfRods.so` with an `android_main()` entry point using
+     `android_native_app_glue`. The glue drives RoR's existing main loop, pauses it and resumes it on
+     app lifecycle events, and hands RoR the `ANativeWindow` as OGRE's render window
+     (`externalWindowHandle`).
+   - **Input.** Map `AInputEvent`s to `OIS::Android::inject*()`: touch to pointer, keys to
+     `keyCodeFromAndroid`, gamepad axes and buttons to joysticks.
+   - **Files.** Package RoR's `resources/` in the APK, then extract them on first run to app storage,
+     which serves as RoR's user folder.
+   - **Shaders.** Use the RTShaderSystem and GLSL ES fallbacks so that materials render without Cg.
+   - **APK.** Build it with Gradle in CI, using a debug-signed artifact first.
+   - **Decisions needed from the project owner before packaging:**
+     - app name and application ID
+     - minimum Android version (the native builds currently target API 26, Android 8.0)
+     - which content packs, if any, to bundle, given that each has its own license
 4. **Shaders ported** to GLSL ES for the default terrain and trucks.
 5. **Touch controls**: on-screen steering, throttle, and brake, plus tilt steering, gamepad support,
    and a phone-sized spawn menu.

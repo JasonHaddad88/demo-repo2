@@ -154,16 +154,15 @@ jobs:
             ${{ matrix.lib }}-android/
             ${{ matrix.lib }}-*.log
 
-  # Milestone 2 probe: expected to fail until RoR's input layer and platform code are ported.
-  # continue-on-error keeps the run's status about the dependency builds; read the job summary.
+  # Milestone 2: Rigs of Rods compiles and links for Android arm64 (since run 12). Required:
+  # a regression here fails the run; the job summary tallies any compile/link errors.
   ror-probe:
-    name: RoR configure + compile probe
+    name: RoR for Android (compile + link)
     needs: [ ogre-upstream, ogre-plugins ]
     # Caelum is optional in RoR, so still probe if only a plugin job failed.
     if: always() && needs.ogre-upstream.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 150
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
 
