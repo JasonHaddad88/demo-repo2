@@ -151,6 +151,9 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
        Android's `EGL`, `GLESv2` and `GLESv3`. They are now part of patch 0003.
      - **Run 17:** the glue with game-file extraction compiles for Android, and the manifest host tests
        pass in CI.
+     - **Cg-free defaults:** `0005-android-cg-free-default-graphics.patch` makes Android's default
+       graphics settings avoid Cg: no shadows, Sandstorm sky, no vegetation, basic water. Desktop
+       defaults are unchanged, and players can still change the settings.
      - **Shaders:** see [`SHADERS.md`](SHADERS.md). RoR has 72 Cg programs and only 5 GLSL ES ones.
        First boot uses Cg-free defaults (basic sky, no shadows or vegetation). Vehicles need
        `nicemetal_mm` ported (10 programs) to look right. Full visual parity means porting about 47
