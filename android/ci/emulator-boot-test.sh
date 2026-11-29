@@ -87,10 +87,13 @@ echo "================ app log lines (pid) ================"
 PID_LINES="$(grep -E 'local\.ror\.android|RigsOfRods|OGRE|libRoR' "$OUT/logcat.txt" | tail -60)"; echo "$PID_LINES"
 
 # ---------------------------------------------------------------------------------------------------
-# Phase 2: start straight in the bundled official terrain, driving a bundled vehicle (RoR command line
-# via android-args.txt), so the simulation and the on-screen controls get exercised.
+# Phase 2: start straight in the bundled official terrain (RoR command line via android-args.txt), so
+# terrain rendering, the simulation and the on-screen controls (on foot) get exercised. Spawning the
+# bundled bus here (-truck 95bbUID-agoras.truck -enter) crashed inside the emulator's ARM->x86
+# translator (SIGILL in libndk_translation, an unimplemented SIMD instruction), not in RoR itself; a
+# vehicle run needs an x86_64 test build (see PORTING.md).
 TERRAIN_SECS="${TERRAIN_SECS:-180}"
-TERRAIN_ARGS="-map simple2.terrn2 -truck 95bbUID-agoras.truck -enter"
+TERRAIN_ARGS="${TERRAIN_ARGS:--map simple2.terrn2}"
 adb shell am force-stop "$PKG"
 adb shell "echo '$TERRAIN_ARGS' > /data/data/$PKG/files/android-args.txt && chmod 644 /data/data/$PKG/files/android-args.txt"
 adb logcat -c
@@ -114,6 +117,13 @@ row "Terrain run: result after ${ELAPSED2}s" "$RESULT2"
 row "Terrain run: screenshot" "$(du -h "$OUT/screen-terrain.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
 echo "================ terrain run: terrain/actor log lines ================"
 grep -iE 'terrain|terrn|actor|spawn|ErrorPopupDialog|Exception' "$OUT/logcat-terrain.txt" | grep -E ' (OGRE|RigsOfRods) ' | tail -60
+echo "================ terrain run: shader preprocessor / compiler messages ================"
+# OGRE's GLSL preprocessor reports "line N: <error>"; compiler logs follow "compile log" / "error:".
+grep -E ' OGRE    : (line [0-9]+:|.*([Cc]ompile log|GLSL|ERROR:|error:))' "$OUT/logcat-terrain.txt" | sort | uniq -c | sort -rn | head -30
+echo "--- context of the first preprocess failure"
+grep -n -m1 'Failed to preprocess shader' "$OUT/logcat-terrain.txt" | cut -d: -f1 | while read -r n; do
+  sed -n "$(( n > 12 ? n - 12 : 1 )),${n}p" "$OUT/logcat-terrain.txt" | grep -E ' OGRE ' | cut -c1-300
+done
 echo "================ terrain run: crash ================"
 grep -E -A40 'Fatal signal|FATAL EXCEPTION|Abort message|\*\*\* \*\*\* \*\*\*' "$OUT/logcat-terrain.txt" | head -120
 T="$(adb shell 'ls -t /data/tombstones/ 2>/dev/null | head -1' | tr -d '\r')"

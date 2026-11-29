@@ -378,3 +378,16 @@ content as upstream): `managed_mats_vehicles.material(103)` can't find `Shadows/
   vehicles/terrains RoR's mod cache found, then a second phase relaunches RoR with
   `-map simple2.terrn2 -truck 95bbUID-agoras.truck -enter` (both bundled from RigsOfRods/content,
   GPLv3) for 180 s and screenshots it (`screen-terrain.png`): simulation + on-screen controls.
+
+### Run 37: bundled content found; terrain loads; bus spawn crashes the emulator's ARM translator
+- Mod cache finds the bundled content: Agora bus (agoral/agoras), DAF semi + trailers, rail pieces,
+  simple2 / simple2_a / simple2_w terrains. RoR.log is readable (root adbd): 726 lines.
+- Terrain run (`-map simple2.terrn2 -truck 95bbUID-agoras.truck -enter`): terrain loads
+  ("TERRAIN LOADING DONE simple2.terrn2", "Spawning vehicle: Bus RVI Agora S"), then SIGILL ~1 s
+  later in `libndk_translation` (`DecodeSimdScalarTwoRegMisc`): the emulator's ARM64->x86 translator
+  hit an Advanced SIMD scalar two-reg-misc instruction it doesn't implement. NDK builds target
+  baseline ARMv8.0, so this is an emulator limitation, not expected on phones. A reliable vehicle test
+  needs an x86_64 build of the stack (APK with both ABIs, or an emulator-only build) — later.
+- Real issue: OGRE's terrain material generator (SM2 profile, GLSL ES) programs fail with "Failed to
+  preprocess shader OgreTerrain/.../sm2/{vp,fp}/{hlod,llod,comp}" → terrain renders blank. The test
+  now runs the terrain phase on foot (no vehicle) and prints OGRE's preprocessor/compiler messages.
