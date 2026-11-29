@@ -149,6 +149,12 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      - **Known gap:** recreating the GL surface after the app is backgrounded needs testing on a device.
      - **Run 14:** once `StaticPluginLoader` linked OGRE's GLES2 render system in, the link needed
        Android's `EGL`, `GLESv2` and `GLESv3`. They are now part of patch 0003.
+     - **Run 17:** the glue with game-file extraction compiles for Android, and the manifest host tests
+       pass in CI.
+     - **Shaders:** see [`SHADERS.md`](SHADERS.md). RoR has 72 Cg programs and only 5 GLSL ES ones.
+       First boot uses Cg-free defaults (basic sky, no shadows or vegetation). Vehicles need
+       `nicemetal_mm` ported (10 programs) to look right. Full visual parity means porting about 47
+       programs.
      - **Run 16: `libRoR.so` is a NativeActivity library.** It exports `ANativeActivity_onCreate`,
        `android_main` and `main`, and CI uploads it as an artifact.
      - **Game files:** the APK will carry RoR's files under `assets/game/` plus
@@ -164,7 +170,8 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      - app name and application ID
      - minimum Android version (the native builds currently target API 26, Android 8.0)
      - which content packs, if any, to bundle, given that each has its own license
-4. **Shaders ported** to GLSL ES for the default terrain and trucks.
+4. **Shaders ported** to GLSL ES for the default terrain and trucks. Scope and order:
+   [`SHADERS.md`](SHADERS.md).
 5. **Touch controls**: on-screen steering, throttle, and brake, plus tilt steering, gamepad support,
    and a phone-sized spawn menu.
 6. **Signed APK artifact** from CI, with content-license checks for anything bundled.
