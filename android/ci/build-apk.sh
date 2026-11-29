@@ -3,13 +3,14 @@
 # debug-signed APK with Gradle (android/apk).
 # Usage: build-apk.sh <libRoR.so> <caelum-prefix> <ror-src> <content-src> <out-dir>
 set -euo pipefail
+source "$(dirname "$0")/abi.sh"
 NDK="${NDK:?set NDK to the Android NDK path}"
 LIBROR="$(realpath "${1:?libRoR.so}")"; CAELUM="$(realpath "${2:?caelum prefix}")"
 ROR="$(realpath "${3:?ror source}")"; CONTENT="$(realpath "${4:?content source}")"; OUT="${5:?out dir}"
 CI="$(cd "$(dirname "$0")" && pwd)"
 TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64"
 WORK="$PWD/apk-work"
-rm -rf "$WORK"; mkdir -p "$WORK/assets" "$WORK/jniLibs/arm64-v8a" "$OUT"; OUT="$(realpath "$OUT")"
+rm -rf "$WORK"; mkdir -p "$WORK/assets" "$WORK/jniLibs/$ANDROID_ABI" "$OUT"; OUT="$(realpath "$OUT")"
 
 # Game files (assets/game/) and their manifest. The stamp changes with every build so updated APKs
 # re-extract.
@@ -19,10 +20,10 @@ STAMP="ror-$(git -C "$ROR" rev-parse --short HEAD)-content-$(git -C "$CONTENT" r
 "$CI/make-asset-manifest.sh" "$WORK/assets/game" "$STAMP" > "$WORK/assets/ror-manifest.txt"
 
 # Native libraries.
-LIBS="$WORK/jniLibs/arm64-v8a"
+LIBS="$WORK/jniLibs/$ANDROID_ABI"
 cp "$LIBROR" "$LIBS/libRoR.so"
 "$TC/bin/llvm-strip" -o "$LIBS/libCaelum.so" "$(find "$CAELUM" -name 'libCaelum.so' | head -1)"
-cp "$TC/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
+cp "$TC/sysroot/usr/lib/$NDK_TRIPLE/libc++_shared.so" "$LIBS/"
 
 # Every DT_NEEDED must be bundled or part of the Android 10 NDK system API; otherwise the app would
 # only fail when the phone loads it.
@@ -42,7 +43,7 @@ echo "native libraries:"; ls -la "$LIBS"
 # build (Gradle keeps what it already downloaded) with a growing pause before giving up.
 for attempt in 1 2 3 4; do
   if (cd "$CI/../apk" && ROR_ASSETS_DIR="$WORK/assets" ROR_JNILIBS_DIR="$WORK/jniLibs" \
-        ROR_VERSION_CODE="${GITHUB_RUN_NUMBER:-1}" ROR_VERSION_NAME="$STAMP" \
+        ROR_ABI="$ANDROID_ABI" ROR_VERSION_CODE="${GITHUB_RUN_NUMBER:-1}" ROR_VERSION_NAME="$STAMP" \
         gradle --no-daemon --stacktrace assembleDebug > "$WORK/gradle-$attempt.log" 2>&1); then
     tail -5 "$WORK/gradle-$attempt.log"; break
   fi

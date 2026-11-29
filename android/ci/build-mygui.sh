@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Build MyGUI 3.4.0 (the version Rigs of Rods uses) for Android arm64 against our OGRE build.
+# Build MyGUI 3.4.0 (the version Rigs of Rods uses) for Android ($ROR_ABI) against our OGRE build.
 # Usage: build-mygui.sh <ndk-path> <ogre-prefix> <install-prefix>
 set -euo pipefail
+source "$(dirname "$0")/abi.sh"
 NDK="${1:?ndk path}"; OGRE="${2:?ogre prefix}"; PREFIX="${3:?install prefix}"
 FT="$OGRE/deps/freetype"; FTLIB="$(find "$FT/lib" -name 'libfreetype*.a' | head -1)"
 
@@ -11,7 +12,7 @@ FT="$OGRE/deps/freetype"; FTLIB="$(find "$FT/lib" -name 'libfreetype*.a' | head 
 # MyGUI also ships its own FindFreetype, which reads FREETYPE_INCLUDE_DIR / _FT2BUILD_INCLUDE_DIR / _LIBRARY_REL.
 cmake -S mygui-src -B mygui-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
+  -DANDROID_ABI=$ANDROID_ABI -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
   -DMYGUI_RENDERSYSTEM=3 -DMYGUI_STATIC=ON -DMYGUI_DISABLE_PLUGINS=ON \

@@ -422,3 +422,16 @@ preprocess", no "no supportable Techniques" for OgreTerrain materials. simple2 l
 ("TERRAIN LOADING DONE", "Press CTRL+G to spawn a vehicle") and RoR runs the full 180 s there.
 Still untested in CI: driving a vehicle (the emulator's ARM translator SIGILLs when the bus spawns —
 needs an x86_64 test build), and what the screen looks like (screenshots are only in the artifact).
+
+### x86_64 emulator build (run 42)
+To test driving in CI, the whole stack is now also built for x86_64 so the emulator runs RoR natively
+(its ARM translator SIGILLs on some arm64 SIMD code when a vehicle spawns).
+- `android/ci/abi.sh` (sourced by the build scripts): `ROR_ABI` = arm64-v8a (default) | x86_64 →
+  ANDROID_ABI / Conan arch / NDK triple. Used by make-conan-profile, build-ogre (incl. cpufeatures),
+  build-mygui, build-caelum, build-apk (jniLibs dir, libc++_shared, Gradle `abiFilters` via
+  `ROR_ABI`). RoR and the OIS shim follow the Conan profile.
+- Workflow: OGRE, MyGUI/Caelum, RoR and APK jobs have an `abi` matrix; artifacts are suffixed by ABI;
+  x86_64 jobs are `continue-on-error` and downstream jobs use `!cancelled()`, so x86_64 problems never
+  block the arm64 build. The phone APK keeps its artifact name `RigsOfRods-debug-apk`; the emulator
+  uses `RigsOfRods-debug-apk-x86_64` and then drives the Agora bus in simple2 (falls back to the
+  arm64 APK on foot if x86_64 failed).

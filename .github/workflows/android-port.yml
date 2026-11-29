@@ -1,5 +1,6 @@
 ---
-# Rigs of Rods -> Android port, milestone 1: cross-compile every RoR dependency for Android arm64.
+# Rigs of Rods -> Android port: build RoR and its dependencies for Android (arm64 for phones, x86_64
+# for the emulator test), package APKs and boot them in an emulator.
 # Each dependency is its own job so one failure doesn't hide the others; results land in the run summary.
 name: Android port (RoR deps)
 
@@ -104,9 +105,18 @@ jobs:
           echo "extraction is byte-identical to unzip"
 
   ogre-upstream:
-    name: OGRE 1.11.6 from source (GLES2)
+    name: OGRE 1.11.6 from source (GLES2, ${{ matrix.abi }})
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [ arm64-v8a, x86_64 ]
+    # arm64-v8a is the published APK; x86_64 is built only so the emulator test runs natively
+    # (the emulator's ARM translator crashes on some arm64 SIMD code). x86_64 failures never block arm64.
+    continue-on-error: ${{ matrix.abi == 'x86_64' }}
+    env:
+      ROR_ABI: ${{ matrix.abi }}
     steps:
       - uses: actions/checkout@v7
 
@@ -118,14 +128,14 @@ jobs:
           conan remote add rigs-of-rods-deps https://nexus.anotherfoxguy.com/repository/rigs-of-rods/ -f
           android/ci/make-conan-profile.sh "$NDK" > android.profile
 
-      - name: Build OGRE for Android arm64
+      - name: Build OGRE for Android ${{ matrix.abi }}
         run: android/ci/build-ogre.sh "$NDK" "$PWD/ogre-android" android.profile
 
       - name: Summary
         if: always()
         run: |
           if [ -d ogre-android/lib ]; then
-            echo "### ✅ OGRE built for Android arm64" >> "$GITHUB_STEP_SUMMARY"
+            echo "### ✅ OGRE built for Android ${{ matrix.abi }}" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"; find ogre-android \( -name '*.a' -o -name '*.so' \) | sort >> "$GITHUB_STEP_SUMMARY"; echo '```' >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### ❌ OGRE build failed" >> "$GITHUB_STEP_SUMMARY"
@@ -138,13 +148,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ogre-android-arm64
+          name: ogre-android-${{ matrix.abi }}
           path: |
             ogre-android/
             ogre-*.log
 
   ogre-plugins:
-    name: ${{ matrix.lib }} from source (against our OGRE)
+    name: ${{ matrix.lib }} from source (against our OGRE, ${{ matrix.abi }})
     needs: ogre-upstream
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -152,27 +162,33 @@ jobs:
       fail-fast: false
       matrix:
         lib: [ mygui, caelum ]
+        abi: [ arm64-v8a, x86_64 ]
+    # arm64-v8a is the published APK; x86_64 is built only so the emulator test runs natively
+    # (the emulator's ARM translator crashes on some arm64 SIMD code). x86_64 failures never block arm64.
+    continue-on-error: ${{ matrix.abi == 'x86_64' }}
+    env:
+      ROR_ABI: ${{ matrix.abi }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Get OGRE build
         uses: actions/download-artifact@v7
         with:
-          name: ogre-android-arm64
+          name: ogre-android-${{ matrix.abi }}
           path: art
 
       - name: Set up NDK
         run: |
           NDK="$(android/ci/pick-ndk.sh)"; echo "NDK=$NDK" >> "$GITHUB_ENV"; echo "Using NDK: $NDK"
 
-      - name: Build ${{ matrix.lib }} for Android arm64
+      - name: Build ${{ matrix.lib }} for Android ${{ matrix.abi }}
         run: android/ci/build-${{ matrix.lib }}.sh "$NDK" "$PWD/art/ogre-android" "$PWD/${{ matrix.lib }}-android"
 
       - name: Summary
         if: always()
         run: |
           if [ -d "${{ matrix.lib }}-android" ]; then
-            echo "### ✅ ${{ matrix.lib }} built for Android arm64" >> "$GITHUB_STEP_SUMMARY"
+            echo "### ✅ ${{ matrix.lib }} built for Android ${{ matrix.abi }}" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "### ❌ ${{ matrix.lib }} build failed" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -184,7 +200,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.lib }}-android-arm64
+          name: ${{ matrix.lib }}-android-${{ matrix.abi }}
           path: |
             ${{ matrix.lib }}-android/
             ${{ matrix.lib }}-*.log
@@ -192,19 +208,30 @@ jobs:
   # Milestone 2: Rigs of Rods compiles and links for Android arm64 (since run 12). Required:
   # a regression here fails the run; the job summary tallies any compile/link errors.
   ror-probe:
-    name: RoR for Android (compile + link)
+    name: RoR for Android (compile + link, ${{ matrix.abi }})
     needs: [ ogre-upstream, ogre-plugins ]
     # Caelum is optional in RoR, so still probe if only a plugin job failed.
-    if: always() && needs.ogre-upstream.result == 'success'
+    # !cancelled() rather than a success check: a failed x86_64 job (continue-on-error) must not stop
+    # the arm64 chain; a real arm64 failure still fails at its artifact download.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [ arm64-v8a, x86_64 ]
+    # arm64-v8a is the published APK; x86_64 is built only so the emulator test runs natively
+    # (the emulator's ARM translator crashes on some arm64 SIMD code). x86_64 failures never block arm64.
+    continue-on-error: ${{ matrix.abi == 'x86_64' }}
+    env:
+      ROR_ABI: ${{ matrix.abi }}
     steps:
       - uses: actions/checkout@v7
 
       - name: Get dependency builds
         uses: actions/download-artifact@v7
         with:
-          pattern: '*-android-arm64'
+          pattern: '*-android-${{ matrix.abi }}'
           path: art
 
       - name: Set up NDK and Conan
@@ -217,30 +244,38 @@ jobs:
 
       - name: Configure and compile Rigs of Rods for Android
         run: |
-          android/ci/build-ror-probe.sh "$PWD/art/ogre-android-arm64/ogre-android" \
-            "$PWD/art/mygui-android-arm64/mygui-android" "$PWD/art/caelum-android-arm64/caelum-android" android.profile
+          A="${{ matrix.abi }}"
+          android/ci/build-ror-probe.sh "$PWD/art/ogre-android-$A/ogre-android" \
+            "$PWD/art/mygui-android-$A/mygui-android" "$PWD/art/caelum-android-$A/caelum-android" android.profile
 
       - name: Upload probe logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ror-probe-logs
+          name: ror-probe-logs-${{ matrix.abi }}
           path: ror-*.log
 
       - name: Upload libRoR.so
         uses: actions/upload-artifact@v7
         with:
-          name: libRoR-android-arm64
+          name: libRoR-android-${{ matrix.abi }}
           path: ror-android/libRoR.so
 
   # Milestone 3: installable debug APK ("Rigs Of Rods", Android 10+, arm64) with RoR's game files and the
   # official GPLv3 base content. Larger official content packs are downloaded by the app itself.
   apk:
-    name: APK (debug, arm64)
+    name: APK (debug, ${{ matrix.abi }})
     needs: [ ogre-plugins, ror-probe ]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [ arm64-v8a, x86_64 ]
+    continue-on-error: ${{ matrix.abi == 'x86_64' }}
     env:
+      ROR_ABI: ${{ matrix.abi }}
       ROR_SHA: c504904a72feeee01c0612449d50322e18e42ba8       # same pinned RoR commit as the build
       CONTENT_SHA: 34fefdd126784bf87b068fc283f812525d159dd7   # RigsOfRods/content (GPLv3)
     steps:
@@ -249,13 +284,13 @@ jobs:
       - name: Get libRoR.so
         uses: actions/download-artifact@v7
         with:
-          name: libRoR-android-arm64
+          name: libRoR-android-${{ matrix.abi }}
           path: art/libRoR
 
       - name: Get Caelum
         uses: actions/download-artifact@v7
         with:
-          name: caelum-android-arm64
+          name: caelum-android-${{ matrix.abi }}
           path: art/caelum
 
       - uses: actions/setup-java@v4
@@ -288,12 +323,13 @@ jobs:
       - name: Build APK
         run: |
           MYGUI_SRC="$PWD/mygui-src" OGRE_SRC="$PWD/ogre-media" android/ci/build-apk.sh art/libRoR/libRoR.so art/caelum/caelum-android ror-src ror-content dist
-          echo "### 📦 RigsOfRods-debug.apk: $(du -h dist/RigsOfRods-debug.apk | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### 📦 RigsOfRods-debug.apk (${{ matrix.abi }}): $(du -h dist/RigsOfRods-debug.apk | cut -f1)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
-          name: RigsOfRods-debug-apk
+          # The phone APK keeps its artifact name; the x86_64 one is for the emulator test.
+          name: ${{ matrix.abi == 'arm64-v8a' && 'RigsOfRods-debug-apk' || 'RigsOfRods-debug-apk-x86_64' }}
           path: dist/RigsOfRods-debug.apk
 
   # Boot the APK in an emulator: x86_64 Android 11 image (runs our arm64 code through the image's ARM
@@ -302,17 +338,38 @@ jobs:
   emulator-boot:
     name: Emulator boot test (API 30)
     needs: apk
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7
 
-      - name: Get APK
+      # Prefer the x86_64 APK (runs natively, so the test can also drive a vehicle); fall back to the
+      # arm64 one (ARM translation; terrain on foot only) if the x86_64 build failed.
+      - name: Get APK (x86_64)
+        id: apk_x86
+        continue-on-error: true
+        uses: actions/download-artifact@v7
+        with:
+          name: RigsOfRods-debug-apk-x86_64
+          path: dist
+
+      - name: Get APK (arm64 fallback)
+        if: steps.apk_x86.outcome != 'success'
         uses: actions/download-artifact@v7
         with:
           name: RigsOfRods-debug-apk
           path: dist
+
+      - name: Choose terrain test
+        run: |
+          if [ "${{ steps.apk_x86.outcome }}" = success ]; then
+            echo "TERRAIN_ARGS=-map simple2.terrn2 -truck 95bbUID-agoras.truck -enter" >> "$GITHUB_ENV"
+            echo "### 📱 Emulator: x86_64 APK (native), terrain run drives the Agora bus" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### 📱 Emulator: arm64 APK (ARM translation), terrain run on foot" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Enable KVM
         run: |

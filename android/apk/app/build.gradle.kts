@@ -17,7 +17,7 @@ android {
         targetSdk = 34
         versionCode = (System.getenv("ROR_VERSION_CODE") ?: "1").toInt()
         versionName = System.getenv("ROR_VERSION_NAME") ?: "dev"
-        ndk { abiFilters += "arm64-v8a" }
+        ndk { abiFilters += (System.getenv("ROR_ABI") ?: "arm64-v8a") }   // x86_64: emulator test only
     }
 
     sourceSets["main"].assets.srcDirs(rorAssets)

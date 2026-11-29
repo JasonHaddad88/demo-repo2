@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Build upstream OGRE (the version Rigs of Rods uses) for Android arm64 with the GLES2 render system
+# Build upstream OGRE (the version Rigs of Rods uses) for Android ($ROR_ABI, default arm64) with the GLES2 render system
 # and every OGRE component RoR links against.
 # Usage: build-ogre.sh <ndk-path> <install-prefix> <conan-host-profile>
 set -euo pipefail
+source "$(dirname "$0")/abi.sh"
 NDK="${1:?ndk path}"; PREFIX="${2:?install prefix}"; PROFILE="${3:?conan host profile}"
 OGRE_TAG="${OGRE_TAG:-v1.11.6}"
 DEPS="$PWD/ogre-deps"
@@ -91,7 +92,7 @@ PY
 
 cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
-  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
+  -DANDROID_ABI=$ANDROID_ABI -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
   -DCMAKE_CXX_FLAGS="-w" -DCMAKE_C_FLAGS="-w" \
@@ -134,7 +135,7 @@ cmake --install ogre-build
 CPUF="$NDK/sources/android/cpufeatures"
 [ -f "$CPUF/cpu-features.c" ] || { echo "=== NDK cpufeatures source missing at $CPUF ==="; exit 1; }
 TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-"$TC/clang" --target=aarch64-linux-android${ANDROID_API:-29} -O2 -fPIC -I"$CPUF" -c "$CPUF/cpu-features.c" -o cpu-features.o
+"$TC/clang" --target=${NDK_TRIPLE}${ANDROID_API:-29} -O2 -fPIC -I"$CPUF" -c "$CPUF/cpu-features.c" -o cpu-features.o
 "$TC/llvm-ar" rcs "$PREFIX/lib/libcpufeatures.a" cpu-features.o
 echo "built $PREFIX/lib/libcpufeatures.a"
 
