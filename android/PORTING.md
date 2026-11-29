@@ -219,6 +219,12 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
        copied there with a file manager or over USB.
      - **HTTPS:** libcurl gets Mozilla's CA bundle (`cacert.pem`, shipped as a game file) as its
        compiled-in default.
+   - **Emulator boot test (CI job `emulator-boot`):** runs the APK on an API 30 x86_64 emulator. The
+     image's ARM translation runs the arm64 code, and SwiftShader provides software GLES. The job
+     installs the APK, launches it for 5 minutes, and reports each stage in the job summary:
+     install, glue window and file extraction, `RoR.log`, renderer start, crash or still running.
+     It uploads logcat, `RoR.log`, the extracted file list and a screenshot as the `emulator-boot`
+     artifact. It is diagnostic (`continue-on-error`) until the first boot works.
    - **Runs 20–22 passed:** the CI job `apk` builds `RigsOfRods-debug-apk` (about 113 MB), including
      the content-pack downloader and the "Install in Rigs Of Rods" mod importer. It has not run on a
      device or emulator yet.

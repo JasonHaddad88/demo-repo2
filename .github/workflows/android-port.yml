@@ -274,3 +274,46 @@ jobs:
         with:
           name: RigsOfRods-debug-apk
           path: dist/RigsOfRods-debug.apk
+
+  # Boot the APK in an emulator: x86_64 Android 11 image (runs our arm64 code through the image's ARM
+  # translation) with SwiftShader software GLES. Diagnostic until the first boot works, hence
+  # continue-on-error; the job summary lists how far startup got, with logs and a screenshot.
+  emulator-boot:
+    name: Emulator boot test (API 30)
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get APK
+        uses: actions/download-artifact@v7
+        with:
+          name: RigsOfRods-debug-apk
+          path: dist
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot Rigs Of Rods in the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disk-size: 4096M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: android/ci/emulator-boot-test.sh dist/RigsOfRods-debug.apk emulator-out 300
+
+      - name: Upload emulator logs and screenshot
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-boot
+          path: emulator-out/
