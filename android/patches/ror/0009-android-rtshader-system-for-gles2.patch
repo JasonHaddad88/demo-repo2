@@ -1,0 +1,95 @@
+diff --git a/source/main/gfx/GfxScene.cpp b/source/main/gfx/GfxScene.cpp
+index e04db9a..a7e9170 100644
+--- a/source/main/gfx/GfxScene.cpp
++++ b/source/main/gfx/GfxScene.cpp
+@@ -38,6 +38,10 @@
+ #include "TerrainGeometryManager.h"
+ #include "Terrain.h"
+ #include "TerrainObjectManager.h"
++
++#ifdef __ANDROID__
++#include <RTShaderSystem/OgreRTShaderSystem.h>
++#endif
+ #include "Utils.h"
+ 
+ #include "imgui_internal.h"
+@@ -86,6 +90,11 @@ void GfxScene::Init()
+ {
+     ROR_ASSERT(!m_scene_manager);
+     m_scene_manager = App::GetAppContext()->GetOgreRoot()->createSceneManager();
++#ifdef __ANDROID__
++    // The RTShader System (initialized by ContentManager on Android) generates shaders per scene manager.
++    if (Ogre::RTShader::ShaderGenerator* sg = Ogre::RTShader::ShaderGenerator::getSingletonPtr())
++        sg->addSceneManager(m_scene_manager);
++#endif
+     m_gfx_freebeams_grouping_node = m_scene_manager->getRootSceneNode()->createChildSceneNode("FreeBeam Visuals");
+ 
+     m_skidmark_conf.LoadDefaultSkidmarkDefs();
+diff --git a/source/main/resources/ContentManager.cpp b/source/main/resources/ContentManager.cpp
+index f08692c..ae36e1c 100644
+--- a/source/main/resources/ContentManager.cpp
++++ b/source/main/resources/ContentManager.cpp
+@@ -58,6 +58,50 @@
+ #include <sstream>
+ #include <OgreMeshLodGenerator.h>
+ 
++#ifdef __ANDROID__
++#include <RTShaderSystem/OgreRTShaderSystem.h>
++
++namespace {
++// OpenGL ES 2 has no fixed-function pipeline. On Android, viewports render with the RTShader System's
++// scheme (OGRE is patched for that in android/ci/build-ogre.sh); when a material has no technique for
++// it, this listener has the RTSS generate one from the material's fixed-function passes. Materials
++// that already have shaders get no RTSS technique and keep using their own.
++class AndroidRTShaderResolver: public Ogre::MaterialManager::Listener
++{
++public:
++    Ogre::Technique* handleSchemeNotFound(unsigned short, const Ogre::String& scheme, Ogre::Material* mat,
++                                          unsigned short, const Ogre::Renderable*) override
++    {
++        Ogre::RTShader::ShaderGenerator& sg = Ogre::RTShader::ShaderGenerator::getSingleton();
++        if (scheme != Ogre::RTShader::ShaderGenerator::DEFAULT_SCHEME_NAME ||
++            !sg.createShaderBasedTechnique(*mat, Ogre::MaterialManager::DEFAULT_SCHEME_NAME, scheme))
++        {
++            return nullptr;
++        }
++        sg.validateMaterial(scheme, mat->getName(), mat->getGroup());
++        for (Ogre::Technique* tech: mat->getTechniques())
++        {
++            if (tech->getSchemeName() == scheme)
++                return tech;
++        }
++        return nullptr;
++    }
++};
++
++void InitAndroidRTShaderSystem()
++{
++    if (!Ogre::RTShader::ShaderGenerator::initialize())
++    {
++        LOG("RoR|ContentManager: RTShader System failed to initialize");
++        return;
++    }
++    Ogre::MaterialManager::getSingleton().addListener(new AndroidRTShaderResolver());
++    LOG("RoR|ContentManager: RTShader System initialized (language: "
++        + Ogre::RTShader::ShaderGenerator::getSingleton().getTargetLanguage() + ")");
++}
++} // namespace
++#endif // __ANDROID__
++
+ using namespace Ogre;
+ using namespace RoR;
+ 
+@@ -190,6 +234,12 @@ void ContentManager::InitContentManager()
+     this->AddResourcePack(ResourcePack::MYGUI);
+     this->AddResourcePack(ResourcePack::DASHBOARDS);
+ 
++#ifdef __ANDROID__
++    // Before any material that needs it is used; the 'rtshader' pack holds the RTSS shader library.
++    InitAndroidRTShaderSystem();
++    this->AddResourcePack(ResourcePack::RTSHADER);
++#endif
++
+ 
+ #ifdef _WIN32
+     // TODO: FIX UNDER LINUX!

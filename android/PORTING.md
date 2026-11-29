@@ -299,3 +299,19 @@ Non-fatal, for later:
 - `*.fontdef`: OGRE 1.11's script compiler wants the `font` keyword before each definition (legacy
   syntax); overlay fonts (Vera, cent, cyberbit, highcontrast) fail to parse → debug overlays.
 - `languages/en/ror.mo` missing is expected (English is the source language).
+
+### Run 31: GUI, input, scripts up; stops at first fixed-function material
+MyGUI now initialises (with its 3.4.0 GLSL ES shaders), the OIS shim reports keyboard/touch/gamepad,
+the script engine and menu wallpaper load, then rendering fails: `RenderSystem does not support
+FixedFunction, but technique of 'rigsofrods/WallpaperMat' has no Vertex Shader`. GLES2 has no fixed
+function and most RoR materials are fixed-function (desktop GL still has it; RoR's
+`gfx_enable_rtshaders` CVar exists but nothing uses it). Fix, OGRE's RTShader System:
+- `build-ogre.sh` patches `OgreViewport.cpp`: on Android viewports default to the
+  `ShaderGeneratorDefaultScheme` material scheme (covers every viewport RoR creates).
+- RoR patch 0009: `ContentManager` initializes the RTSS, registers a `MaterialManager::Listener` that
+  generates a shader technique for that scheme from a material's fixed-function passes (materials that
+  already have shaders fall back to their own technique), and loads the `rtshader` pack;
+  `GfxScene::Init` adds the scene manager to the RTSS. Resolver syntax-checked against OGRE 1.11.6.
+- Staging adds OGRE 1.11.6's `Samples/Media/RTShaderLib/GLSL/*.glsl` (the GLSL ES writer reads the
+  `.glsl` library too) to rtshader.zip; the APK job fetches just that folder (sparse, ~0.7 MB).
+Also seen: `Android_gamepad.map` not found (RoR looks for `<device name>.map`; harmless, input.map loads).

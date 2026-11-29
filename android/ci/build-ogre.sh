@@ -48,6 +48,23 @@ open(p, "w").write(s)
 print("patched OgreRoot.cpp (Android LogManager listener)")
 PY
 
+# OpenGL ES 2 has no fixed-function pipeline, and most of RoR's materials are fixed-function. On
+# Android, viewports default to the RTShader System's material scheme; RoR (patch 0009) registers a
+# listener that generates shader techniques for that scheme. Materials with their own shaders fall
+# back to their default technique.
+python3 - ogre-src/OgreMain/src/OgreViewport.cpp <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+old = "        , mMaterialSchemeName(MaterialManager::DEFAULT_SCHEME_NAME)\n"
+new = ("#if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID\n"
+       "        , mMaterialSchemeName(\"ShaderGeneratorDefaultScheme\") // RTShader System (RoR Android port)\n"
+       "#else\n" + old + "#endif\n")
+if "RoR Android port" not in s:
+    assert s.count(old) == 1, "OgreViewport.cpp: scheme initializer not found"
+    s = s.replace(old, new); open(p, "w").write(s)
+print("patched OgreViewport.cpp (Android: RTSS material scheme)")
+PY
+
 cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \

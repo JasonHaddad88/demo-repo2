@@ -38,6 +38,16 @@ if [ -n "${MYGUI_SRC:-}" ]; then
 else
   echo "warning: MYGUI_SRC not set; mygui.zip has no MyGUI_VP/FP.glsles (GUI will fail on GLES)" >&2
 fi
+
+# OpenGL ES 2 has no fixed-function pipeline; RoR on Android (patch 0009) has OGRE's RTShader System
+# generate shaders for fixed-function materials. Its GLSL library (also used for GLSL ES) goes into
+# rtshader.zip, which patch 0009 loads. OGRE_SRC: OGRE v1.11.6 checkout (Samples/Media/RTShaderLib/GLSL).
+if [ -n "${OGRE_SRC:-}" ]; then
+  (cd "$OGRE_SRC/Samples/Media/RTShaderLib/GLSL" && zip -q -X "$OUT/resources/rtshader.zip" ./*.glsl)
+  unzip -l "$OUT/resources/rtshader.zip" | grep -q ' FFPLib_Transform.glsl$' || { echo "RTSS library not added" >&2; exit 1; }
+else
+  echo "warning: OGRE_SRC not set; rtshader.zip has no RTSS GLSL library (fixed-function materials fail on GLES)" >&2
+fi
 cp -r "$ROR/resources/managed_materials" "$OUT/resources/managed_materials"
 
 mkdir -p "$OUT/languages"
