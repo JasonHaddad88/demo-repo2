@@ -171,7 +171,8 @@ enum MouseButtonID {
 
 class MouseState {
 public:
-    int width = 50, height = 50;   ///< set by the app so absolute coords can be clamped
+    /// Clamp bounds for absolute coords. mutable: RoR updates them through a const reference on resize.
+    mutable int width = 50, height = 50;
     Axis X, Y, Z;                  ///< Z is the wheel
     int buttons = 0;               ///< bit per MouseButtonID
     bool buttonDown(MouseButtonID id) const { return (buttons & (1 << id)) != 0; }
@@ -338,6 +339,9 @@ public:
     static void destroyInputSystem(InputManager* manager);
 
     virtual ~InputManager();
+    /// Shim version, packed like OIS: major << 16 | minor << 8 | patch.
+    unsigned int getVersionNumber() const { return (1u << 16) | (0u << 8) | 0u; }
+    const std::string& getVersionName() const { static const std::string n = "RoR Android OIS shim"; return n; }
     const std::string& inputSystemName() const { return mName; }
     int getNumberOfDevices(Type type) const;
     DeviceList listFreeDevices();

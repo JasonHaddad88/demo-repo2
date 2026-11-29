@@ -85,6 +85,20 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
 
    Patches against the pinned RoR commit live in `android/patches/ror/` and are applied in order by
    `build-ror-probe.sh`.
+
+   **Third probe (run 8):** `pch.h` compiles, and **about 275 of RoR's 278 compile steps succeed for
+   Android**. The last 3 were:
+   - `InputEngine.cpp`: RoR calls `getVersionNumber()` and `getVersionName()`, and resizes the mouse
+     bounds through a const reference (OIS declares them `mutable`). The shim now does both, and the
+     host tests cover it.
+   - `ErrorUtils.cpp`: Android matched none of the platform branches, so `_L` was undeclared. Fixed by
+     `0002-errorutils-treat-android-like-linux.patch`.
+   - `MumbleIntegration.cpp`: it uses `shm_open()`, which bionic does not provide. Mumble positional
+     audio is desktop-only, so `0003-cmake-android-no-mumble-no-x11.patch` leaves out `USE_MUMBLE` on
+     Android. The same patch replaces the desktop link flags `X11 -ldl -lrt` with `-ldl android log`.
+
+   Next: the link step. RoR builds a desktop executable; on Android it has to become the shared library
+   that a NativeActivity loads. That work overlaps with milestone 3.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
 4. **Shaders ported** to GLSL ES for the default terrain and trucks.
 5. **Touch controls**: on-screen steering, throttle, and brake, plus tilt steering, gamepad support,

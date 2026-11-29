@@ -1,0 +1,31 @@
+diff --git a/source/main/CMakeLists.txt b/source/main/CMakeLists.txt
+index 8ab7de9..a27c532 100644
+--- a/source/main/CMakeLists.txt
++++ b/source/main/CMakeLists.txt
+@@ -377,10 +377,12 @@ endif ()
+ #  PREPROCESSOR DEFINITIONS
+ ####################################################################################################
+ 
+-target_compile_definitions(${BINNAME} PRIVATE
+-        USE_MUMBLE  # build with support for Mumble positional audio, has no dependencies but requires linking against librt on UNIX
+-        #FEAT_DEBUG_MUTEX
+-        )
++if (NOT ANDROID) # Mumble's link uses shm_open(), which Android's libc does not provide
++    target_compile_definitions(${BINNAME} PRIVATE
++            USE_MUMBLE  # build with support for Mumble positional audio, has no dependencies but requires linking against librt on UNIX
++            #FEAT_DEBUG_MUTEX
++            )
++endif ()
+ 
+ if (ROR_FEAT_TIMING)
+     target_compile_definitions(${BINNAME} PRIVATE FEAT_TIMING)
+@@ -468,6 +470,9 @@ target_include_directories(${BINNAME} PRIVATE
+ 
+ if (WIN32)
+     set(OS_LIBS "Ws2_32")
++elseif (ANDROID)
++    # No X11 on Android, and librt is part of bionic libc. android/log: native window, assets, logcat.
++    set(OS_LIBS "-l${CMAKE_DL_LIBS} android log")
+ else ()
+     #  include_directories(${GTK_INCLUDE_DIRS})
+     set(OS_LIBS "X11 -l${CMAKE_DL_LIBS} -lrt")

@@ -25,6 +25,7 @@ int main() {
     ParamList pl;
     pl.insert(ParamList::value_type("WINDOW", "0"));
     InputManager* im = InputManager::createInputSystem(pl);
+    assert((im->getVersionNumber() >> 16) == 1 && !im->getVersionName().empty());
 
     int pads = 0;
     DeviceList dl = im->listFreeDevices();
@@ -47,6 +48,7 @@ int main() {
     Android::setScreenSize(800, 600);
     MouseState& ms = const_cast<MouseState&>(mouse->getMouseState());   // RoR does this too
     assert(ms.width == 800 && ms.height == 600);
+    { const MouseState& cms = mouse->getMouseState(); cms.width = 800; cms.height = 600; }   // RoR's resize path
 
     Android::injectKey(Android::keyCodeFromAndroid(29 /*AKEYCODE_A*/), true, 'a');
     Android::injectKey(Android::keyCodeFromAndroid(59 /*SHIFT_LEFT*/), true);

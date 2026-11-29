@@ -1,0 +1,22 @@
+diff --git a/source/main/utils/ErrorUtils.cpp b/source/main/utils/ErrorUtils.cpp
+index 56b7090..5184e5c 100644
+--- a/source/main/utils/ErrorUtils.cpp
++++ b/source/main/utils/ErrorUtils.cpp
+@@ -35,7 +35,7 @@
+ #define _L
+ #elif OGRE_PLATFORM == OGRE_PLATFORM_APPLE
+ #define _L
+-#elif OGRE_PLATFORM == OGRE_PLATFORM_LINUX
++#elif OGRE_PLATFORM == OGRE_PLATFORM_LINUX || OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
+ #include "Language.h"
+ #endif
+ 
+@@ -66,7 +66,7 @@ int ErrorUtils::ShowMsgBox(const std::string& title, const std::string& err, int
+     std::wstring title_w = RoR::Utf8ToWideChar(title);
+     std::wstring err_w = RoR::Utf8ToWideChar(err);
+     MessageBoxW(NULL, err_w.c_str(), title_w.c_str(), MB_OK | mtype | MB_TOPMOST);
+-#elif OGRE_PLATFORM == OGRE_PLATFORM_LINUX
++#elif OGRE_PLATFORM == OGRE_PLATFORM_LINUX || OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
+ 	printf("\n\n%s: %s\n\n", title.c_str(), err.c_str());
+ #elif OGRE_PLATFORM == OGRE_PLATFORM_APPLE
+ 	printf("\n\n%s: %s\n\n", title.c_str(), err.c_str());
