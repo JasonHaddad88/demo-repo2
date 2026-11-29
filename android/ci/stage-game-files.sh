@@ -20,7 +20,10 @@ zip_subdirs() {   # <src-dir> <dest-dir>: one deterministic zip per subfolder, c
   for d in "$src"/*/; do
     d="${d%/}"; local name; name="$(basename "$d")"
     [ "$name" = ".git" ] && continue
-    (cd "$d" && find . -type f ! -path './.git/*' | LC_ALL=C sort | zip -q -X -@ "$dest/$name.zip")
+    # Include directory entries: OGRE's zip archive lists only directories that have their own entry,
+    # and RoR's SetUpConfigSkeleton() fails ("Faulty resource folder") if skeleton.zip lists none.
+    (cd "$d" && find . -mindepth 1 \( -type d -o -type f \) ! -path './.git' ! -path './.git/*' \
+      | LC_ALL=C sort | zip -q -X -@ "$dest/$name.zip")
   done
 }
 

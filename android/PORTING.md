@@ -278,3 +278,11 @@ configuration.
 Enabling OGRE zip archives made libRoR.so fail to link with undefined `zzip_*` symbols: OGRE's exported
 targets don't carry zziplib. `ogre-consumer.cmake` now adds the shipped Conan zziplib (+ zlib) via
 `link_libraries()` for every OGRE consumer.
+
+### Run 29: links, renderer up, stops at config skeleton
+libRoR.so links with zziplib. In the emulator, OGRE's GLES2 renderer initialises and `skeleton.zip` is
+added as a Zip archive, then RoR fails "Faulty resource folder": `SetUpConfigSkeleton()` lists the
+*directories* in skeleton.zip, and OGRE 1.11's ZipArchive only reports directories that have their own
+zip entry. `stage-game-files.sh` zipped files only; it now adds directory entries too (checked locally:
+skeleton.zip → 8 dir entries: cache, config, logs, mods, repo_attachments, savegames, screenshots,
+thumbnails). MiniUnzip already skips directory entries.
