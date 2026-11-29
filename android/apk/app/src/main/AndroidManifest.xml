@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rigs of Rods for Android: a NativeActivity that loads libRoR.so (android/app-glue), plus a small
-     Java activity that installs mod .zip files shared/opened from other apps. -->
+<!-- Rigs of Rods for Android: RoRActivity (a NativeActivity that loads libRoR.so, android/app-glue,
+     plus soft-keyboard support), and a small Java activity that installs mod .zip files shared/opened
+     from other apps. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- OGRE's GLES2 render system uses OpenGL ES 3 where available; every Android 10 device has it. -->
@@ -15,13 +16,14 @@
         android:appCategory="game"
         android:isGame="true">
         <activity
-            android:name="android.app.NativeActivity"
+            android:name=".RoRActivity"
             android:exported="true"
             android:label="Rigs Of Rods"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+            android:windowSoftInputMode="adjustNothing|stateHidden">
             <meta-data android:name="android.app.lib_name" android:value="RoR" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

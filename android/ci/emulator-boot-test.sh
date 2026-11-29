@@ -21,10 +21,18 @@ else
   row "Install" "❌ $(tail -1 "$OUT/install.txt")"; exit 1
 fi
 
-adb shell am start -W -n "$PKG/android.app.NativeActivity" > "$OUT/start.txt" 2>&1
-START=$(date +%s); RESULT="still running after ${RUN_SECS}s"
+adb shell am start -W -n "$PKG/.RoRActivity" > "$OUT/start.txt" 2>&1
+START=$(date +%s); RESULT="still running after ${RUN_SECS}s"; POKED=0
 while [ $(( $(date +%s) - START )) -lt "$RUN_SECS" ]; do
   sleep 10
+  # Once RoR is in its main loop, exercise the touch and key input paths (they must not crash it).
+  if [ "$POKED" = 0 ] && adb logcat -d -s RigsOfRods | grep -q 'startup: main loop'; then
+    POKED=1; sleep 5
+    SIZE="$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)"; W="${SIZE%x*}"; H="${SIZE#*x}"
+    adb shell input tap $(( H / 2 )) $(( W / 2 )); adb shell input tap $(( H / 4 )) $(( W / 4 ))
+    adb shell input text rigs; adb shell input keyevent 67   # 67 = DEL
+    echo "poked touch + keys at $(( $(date +%s) - START ))s (screen ${SIZE:-unknown})"
+  fi
   if adb logcat -d | grep -qE 'Fatal signal|FATAL EXCEPTION|Abort message'; then RESULT="crashed"; break; fi
   if [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then RESULT="process exited"; break; fi
   # RoR returning from main() means it gave up (error popup) even if the process lingers.
@@ -41,6 +49,8 @@ adb shell run-as "$PKG" ls -R files/game > "$OUT/game-files.txt" 2>&1 || true
 has() { grep -qF "$1" "$2" 2>/dev/null && echo "✅" || echo "❌"; }
 row "Glue: window ready" "$(has 'window ready' "$OUT/logcat-ror.txt")"
 row "Glue: game files extracted" "$(has 'game files extracted' "$OUT/logcat-ror.txt")"
+row "Soft keyboard bridge" "$(grep -oE 'soft keyboard: .*' "$OUT/logcat-ror.txt" | head -1 | sed 's/soft keyboard: //' || true)"
+row "Touch + key input poked (in main loop)" "$([ "$POKED" = 1 ] && echo "✅" || echo "–")"
 row "RoR.log written" "$([ -s "$OUT/RoR.log" ] && echo "✅ $(wc -l < "$OUT/RoR.log") lines" || echo "❌")"
 row "Renderer started (render window created)" "$(has 'Creating render window' "$OUT/RoR.log")"
 row "RoR error popup" "$(grep -oE '\[RoR\|ErrorPopupDialog\][^$]*' "$OUT/logcat.txt" | head -1 | cut -c1-160 || true)"

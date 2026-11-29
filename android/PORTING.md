@@ -325,3 +325,19 @@ the agent sandbox).
 
 Next: Android soft keyboard (text entry in RoR's ImGui/MyGUI fields, e.g. repository search), then
 on-screen driving controls, fontdef/StdQuad fixes, shader ports (SHADERS.md), real-device test.
+
+### Soft keyboard (run 33)
+RoR's text fields (repository search, console, chat, selectors) are Dear ImGui; RoR feeds ImGui typed
+characters from OIS `KeyEvent::text` and ImGui sets `io.WantTextInput` while a field is focused.
+- `RoRActivity` (Java, `NativeActivity` subclass; manifest + emulator test now start it) adds an
+  invisible 1x1 editor view with its own `InputConnection`: committed text → `nativeOnText`, composing
+  text is sent as it changes (backspaces over the previous version), `deleteSurroundingText` →
+  backspaces; Backspace/Enter key events still reach the native input queue. `setTextInputActive()`
+  shows/hides the keyboard on the UI thread.
+- Glue: `RegisterNatives` on the activity class (no `System.loadLibrary`), thread-safe UTF-16→UTF-32
+  queue (`TextInput.{h,cpp}`, host-tested under ASan/UBSan and TSan) drained in `RoRAndroid_PumpEvents`
+  into the shim (`injectText`, KC_BACK, KC_RETURN); `RoRAndroid_SetTextInputActive()` acts on changes;
+  the android_main thread detaches from the VM on every exit path.
+- RoR patch 0010: `RoRAndroid_SetTextInputActive(ImGui::GetIO().WantTextInput)` each frame.
+- Emulator test: once in the main loop it taps the screen and types (`adb shell input`), and reports
+  whether the keyboard bridge registered.

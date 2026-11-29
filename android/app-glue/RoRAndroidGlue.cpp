@@ -2,6 +2,7 @@
 #include "RoRAndroidGlue.h"
 #include "AssetManifest.h"
 #include "ContentPacks.h"
+#include "TextInput.h"
 
 #include <OISAndroid.h>
 
@@ -11,6 +12,7 @@
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
+#include <jni.h>
 
 #include <cerrno>
 #include <cmath>
@@ -31,6 +33,61 @@ bool g_quit = false;
 int g_gamepad = -1;
 RoRAndroid_SurfaceLostFn g_on_surface_lost = nullptr;
 RoRAndroid_SurfaceRestoredFn g_on_surface_restored = nullptr;
+
+// Soft keyboard (see TextInput.h). JNI calls are made from android_main's thread (RoR's thread),
+// which is attached to the VM for the app's lifetime.
+JNIEnv* g_env = nullptr;
+jmethodID g_set_text_input_active = nullptr;   // RoRActivity.setTextInputActive(boolean)
+int g_text_input_active = 0;
+RoRAndroid::TextInputQueue g_text_input;
+
+void JNICALL NativeOnText(JNIEnv* env, jclass, jstring text)
+{
+    if (!text) return;
+    const jsize len = env->GetStringLength(text);
+    const jchar* chars = env->GetStringChars(text, nullptr);
+    if (!chars) return;
+    static_assert(sizeof(jchar) == sizeof(uint16_t), "jchar is UTF-16");
+    g_text_input.PushUtf16(reinterpret_cast<const uint16_t*>(chars), (size_t)len);
+    env->ReleaseStringChars(text, chars);
+}
+
+void JNICALL NativeOnDeleteBackward(JNIEnv*, jclass, jint count)
+{
+    g_text_input.PushBackspaces((int)count);
+}
+
+void SetUpTextInput(ANativeActivity* activity)
+{
+    if (activity->vm->AttachCurrentThread(&g_env, nullptr) != JNI_OK) { g_env = nullptr; return; }
+    jclass cls = g_env->GetObjectClass(activity->clazz);   // RoRActivity (a NativeActivity subclass)
+    static const JNINativeMethod kMethods[] = {
+        {"nativeOnText", "(Ljava/lang/String;)V", reinterpret_cast<void*>(NativeOnText)},
+        {"nativeOnDeleteBackward", "(I)V", reinterpret_cast<void*>(NativeOnDeleteBackward)},
+    };
+    const bool registered = g_env->RegisterNatives(cls, kMethods, 2) == JNI_OK;
+    g_set_text_input_active = registered ? g_env->GetMethodID(cls, "setTextInputActive", "(Z)V") : nullptr;
+    if (g_env->ExceptionCheck()) { g_env->ExceptionClear(); g_set_text_input_active = nullptr; }
+    g_env->DeleteLocalRef(cls);
+    ROR_LOGI("soft keyboard: %s", g_set_text_input_active ? "available" : "not available (activity is not RoRActivity)");
+}
+
+void InjectTypedText()
+{
+    for (const uint32_t c: g_text_input.Drain())
+    {
+        if (c == RoRAndroid::TextInputQueue::kBackspace || c == '\n' || c == '\r')
+        {
+            const OIS::KeyCode kc = c == RoRAndroid::TextInputQueue::kBackspace ? OIS::KC_BACK : OIS::KC_RETURN;
+            OIS::Android::injectKey(kc, true);
+            OIS::Android::injectKey(kc, false);
+        }
+        else if (c >= 0x20 && c != 0x7F)
+        {
+            OIS::Android::injectText(c);
+        }
+    }
+}
 
 void UpdateScreenSize()
 {
@@ -277,10 +334,20 @@ extern "C" void RoRAndroid_SetSurfaceCallbacks(RoRAndroid_SurfaceLostFn lost, Ro
     g_on_surface_restored = restored;
 }
 
+extern "C" void RoRAndroid_SetTextInputActive(int active)
+{
+    active = active ? 1 : 0;
+    if (active == g_text_input_active || !g_env || !g_set_text_input_active) return;
+    g_text_input_active = active;
+    g_env->CallVoidMethod(g_app->activity->clazz, g_set_text_input_active, (jboolean)active);
+    if (g_env->ExceptionCheck()) g_env->ExceptionClear();
+}
+
 extern "C" int RoRAndroid_PumpEvents(void)
 {
     if (!g_app) return 0;
     ProcessEvents(/*block=*/false);
+    InjectTypedText();
     while (!g_has_window && !g_quit)   // in the background: sleep until the window comes back
         ProcessEvents(/*block=*/true);
     return g_quit ? 1 : 0;
@@ -311,6 +378,13 @@ void android_main(android_app* app)
     // Official vehicle/terrain packs: fetched in the background from RoR's own download URLs
     // (needs cacert.pem from the game files above). Installed packs appear on the next start.
     RoRAndroid::StartContentPackDownloads(game_dir, user_home);
+
+    SetUpTextInput(app->activity);
+    // ART aborts if a thread attached to the VM exits without detaching: detach on every return path.
+    struct DetachOnExit {
+        JavaVM* vm;
+        ~DetachOnExit() { if (g_env) { g_env = nullptr; vm->DetachCurrentThread(); } }
+    } detach_on_exit{app->activity->vm};
 
     // One virtual gamepad so RoR's input maps can bind controller axes and buttons.
     g_gamepad = OIS::Android::addGamepad("Android gamepad", 6, 15);

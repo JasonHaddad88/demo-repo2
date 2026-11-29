@@ -76,6 +76,14 @@ jobs:
           android/ci/make-asset-manifest.sh ror-src/resources "$(git -C ror-src rev-parse --short HEAD)" > ror-manifest.txt
           ./manifest_test ror-manifest.txt
 
+      - name: Soft-keyboard text queue (ASan/UBSan, then TSan)
+        run: |
+          for san in address,undefined thread; do
+            g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=$san -pthread -Iandroid/app-glue \
+              android/app-glue/tests/text_input_test.cpp android/app-glue/TextInput.cpp -o text_input_test
+            ./text_input_test
+          done
+
       - name: Content-pack unzip (fixtures + smallest official pack)
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -Iandroid/app-glue \

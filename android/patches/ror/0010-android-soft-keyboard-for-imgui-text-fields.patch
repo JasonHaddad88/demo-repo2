@@ -1,0 +1,13 @@
+diff --git a/source/main/main.cpp b/source/main/main.cpp
+index 712effb..252c565 100644
+--- a/source/main/main.cpp
++++ b/source/main/main.cpp
+@@ -365,6 +365,8 @@ int main(int argc, char *argv[])
+ #ifdef __ANDROID__
+             if (RoRAndroid_PumpEvents()) // Android is destroying the app
+                 App::app_state->setVal((int)AppState::SHUTDOWN);
++            // Open the soft keyboard while an ImGui text field (e.g. repository search) is focused.
++            RoRAndroid_SetTextInputActive(ImGui::GetIO().WantTextInput ? 1 : 0);
+ #endif
+ 
+             // Halt physics (wait for async tasks to finish)

@@ -34,6 +34,11 @@ typedef void (*RoRAndroid_SurfaceLostFn)(void);
 typedef void (*RoRAndroid_SurfaceRestoredFn)(ANativeWindow* window, AConfiguration* config);
 void RoRAndroid_SetSurfaceCallbacks(RoRAndroid_SurfaceLostFn lost, RoRAndroid_SurfaceRestoredFn restored);
 
+/// Show (non-zero) or hide (0) the Android soft keyboard. RoR calls it every frame with whether its
+/// UI has a text field focused (ImGui's io.WantTextInput, patch 0010); the glue only acts on changes.
+/// Typed text arrives as OIS key events (text characters, Backspace, Return).
+void RoRAndroid_SetTextInputActive(int active);
+
 #ifdef __cplusplus
 }
 #endif
