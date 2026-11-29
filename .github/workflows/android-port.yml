@@ -54,6 +54,20 @@ jobs:
           name: log-${{ strategy.job-index }}
           path: logs/
 
+  ois-shim-tests:
+    name: OIS shim host tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and test under ASan/UBSan
+        run: |
+          cmake -S android/ois-shim -B ois-test -DOIS_SHIM_TESTS=ON \
+            -DCMAKE_CXX_FLAGS="-Wall -Wextra -Werror -fsanitize=address,undefined" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          cmake --build ois-test
+          ./ois-test/ois_shim_test
+
   ogre-upstream:
     name: OGRE 1.11.6 from source (GLES2)
     runs-on: ubuntu-24.04

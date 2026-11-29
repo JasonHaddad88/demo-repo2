@@ -38,23 +38,40 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
 
 ## Milestones
 
-1. **Dependencies cross-compile** for arm64-v8a. *(in progress: `.github/workflows/android-port.yml`)*
+1. **Dependencies cross-compile** for arm64-v8a. ✅ *Done in CI run 6 (`.github/workflows/android-port.yml`).*
    Every dependency runs as its own CI job, and the results are in the run summary.
    CI pins **NDK r27** (`android/ci/pick-ndk.sh`): newer NDKs break OGRE 1.11 and OpenAL Soft.
 
-   | Dependency | Status (CI runs 1–5) |
+   | Dependency | Status (CI runs 1–6) |
    |---|---|
    | angelscript 2.38.0, fmt 12.2.0, libcurl 8.2.1 (+OpenSSL), OpenAL Soft 1.24.3, rapidjson, SocketW 3.11.0, zziplib 0.13.78 | ✅ builds |
    | ogre3d 1.11.6.1 (RoR recipe) | ⛔ desktop-only: requires X11, SDL, Cg and FreeImage. Replaced by a source build. |
    | MyGUI 3.4.0 (source build) | ✅ builds against our OGRE |
-   | Caelum (source build) | 🔄 configures and compiles. Its link failed on absolute build-machine paths in OGRE's exported targets; the OGRE install now rewrites them to `${_IMPORT_PREFIX}/deps`. |
+   | Caelum (source build) | ✅ builds against our OGRE. Needed OGRE's exported targets to use relocatable paths: `${_IMPORT_PREFIX}/deps`. |
    | OGRE 1.11.6 from source, GLES2 | ✅ builds with Bites, Overlay, Paging, RTShaderSystem, MeshLodGenerator and Terrain. Needed one patch for an OGRE 1.11.6 bug: the missing `#include "OgreZip.h"`. |
-   | OIS | ⛔ no Android backend: to be replaced (milestone 2) |
+   | OIS | 🔄 replaced by `android/ois-shim`: our own implementation of the OIS interface RoR uses, fed by Android input events. Host tests run under ASan/UBSan in CI. |
    | discord-rpc | ⛔ desktop only: off on Android |
 2. **RoR compiles and links** for Android, with OIS replaced by a stub, Discord turned off, and the
    platform code patched. *(started: the `ror-probe` CI job configures upstream RoR against the builds
    above with a stub OIS (`android/ci/cmake/modules/FindOIS.cmake`), compiles with `-k 0`, and prints a
    per-subsystem error tally in the job summary. The job is expected to fail for now.)*
+
+   **First probe (run 6):** upstream RoR **configures** for Android with every dependency above
+   (only discord-rpc is reported missing, as intended). The compile failed in 187 of about 278 steps,
+   and 179 of the errors were "file not found". The cascade was OIS: `AppContext.h`, `InputEngine.h`,
+   `CameraManager.h`, `OgreImGui.h` and `pch.h` include OIS headers, and nearly every file includes one
+   of those. The probe also ran with RoR's precompiled header turned off, but RoR's sources rely on
+   `pch.h` (for example for `CURLcode`), so it is back on.
+
+   **OIS shim** (`android/ois-shim`). This is not a copy of OIS. It implements only the parts RoR uses:
+   - 152 key codes with standard PC scan-code values
+   - mouse, keyboard and joystick state, events and listeners
+   - input-manager setup and teardown
+   - a no-op force-feedback device
+
+   `OISAndroid.h` is the injection API the app shell will call: touch to pointer, hardware or soft
+   keyboard (`AKEYCODE_*` to scan code), and gamepads. Because the shim keeps the OIS interface, RoR's
+   `InputEngine`, key bindings and input maps stay unchanged.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
 4. **Shaders ported** to GLSL ES for the default terrain and trucks.
 5. **Touch controls**: on-screen steering, throttle, and brake, plus tilt steering, gamepad support,

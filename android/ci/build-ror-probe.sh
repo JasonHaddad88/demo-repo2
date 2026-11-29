@@ -18,6 +18,12 @@ conan install "$CI/ror-deps" -pr:h "$PROFILE" -pr:b default --build=missing \
   -r conancenter -r rigs-of-rods-deps -of conan-out > ror-conan.log 2>&1 \
   || { echo "=== Conan install failed ==="; grep -nE 'ERROR|error:' ror-conan.log | head -40; exit 1; }
 
+# Android OIS shim, built with the same (Conan-wrapped NDK) toolchain.
+cmake -S "$CI/../ois-shim" -B ois-build -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/conan-out/conan_toolchain.cmake" \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/ois-android" > ror-ois.log 2>&1 \
+  && cmake --build ois-build >> ror-ois.log 2>&1 && cmake --install ois-build >> ror-ois.log 2>&1 \
+  || { echo "=== OIS shim build failed ==="; grep -nE 'error|Error' ror-ois.log | head -30; exit 1; }
+
 first() { find "$@" 2>/dev/null | head -1; }
 MYGUI_INC="$(dirname "$(first "$MYGUI" -name MyGUI.h)")"
 MYGUI_ENGINE="$(first "$MYGUI" -name 'libMyGUIEngine*.a')"
@@ -35,7 +41,8 @@ cmake -S ror-src -B ror-build -G Ninja \
   -DOGRE_DIR="$OGRE_CFG_DIR" \
   -DMyGUI_INCLUDE_DIR="$MYGUI_INC" -DMyGUI_MyGUIEngine_LIBRARY_REL="$MYGUI_ENGINE" -DMyGUI_OgrePlatform_LIBRARY_REL="$MYGUI_OGRE" \
   -DCaelum_INCLUDE_DIR="$CAELUM_INC" -DCaelum_LIBRARY="$CAELUM_LIB" \
-  -DROR_USE_PCH=OFF -DROR_CREATE_CONTENT_FOLDER=OFF -DROR_BUILD_DOC_DOXYGEN=OFF \
+  -DOIS_SHIM_PREFIX="$PWD/ois-android" \
+  -DROR_USE_PCH=ON -DROR_CREATE_CONTENT_FOLDER=OFF -DROR_BUILD_DOC_DOXYGEN=OFF \
   > ror-configure.log 2>&1
 CONF=$?
 echo "=== RoR configure (exit $CONF): dependency summary ==="
@@ -55,8 +62,12 @@ FAILED="$(grep -c '^FAILED:' ror-build.log || true)"
   grep '^FAILED:' ror-build.log | grep -oE 'source/main/[A-Za-z_]+' | sort | uniq -c | sort -rn
   echo '```'; echo "#### Most common errors (identifiers masked)"; echo '```'
   grep -oE 'error: .*' ror-build.log | sed -E "s/'[^']*'/'…'/g" | sort | uniq -c | sort -rn | head -25
+  echo '```'; echo "#### Missing headers"; echo '```'
+  grep -oE "'[^']+' file not found" ror-build.log | sort | uniq -c | sort -rn | head -30
   echo '```'; echo "#### Most common missing names"; echo '```'
-  grep -oE "(undeclared identifier|no member named|unknown type name|file not found)[^']*'[^']+'" ror-build.log | sort | uniq -c | sort -rn | head -40
+  grep -oE "(undeclared identifier|no member named|unknown type name)[^']*'[^']+'" ror-build.log | sort | uniq -c | sort -rn | head -40
+  echo '```'; echo "#### First errors (unmasked)"; echo '```'
+  grep -E 'error:' ror-build.log | sed -E 's|.*/ror-src/||' | head -40
   echo '```'
 } | tee -a "$SUMMARY"
 exit $BUILD
