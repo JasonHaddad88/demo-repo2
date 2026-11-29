@@ -1,0 +1,14 @@
+diff --git a/source/main/AppContext.cpp b/source/main/AppContext.cpp
+index 00b2bc4..d7a3754 100644
+--- a/source/main/AppContext.cpp
++++ b/source/main/AppContext.cpp
+@@ -545,7 +545,8 @@ bool AppContext::SetUpProgramPaths()
+         ror_homedir << user_home << PATH_SLASH << "My Games";
+         CreateFolder(ror_homedir.ToCStr());
+         ror_homedir << PATH_SLASH << "Rigs of Rods";
+-#elif OGRE_PLATFORM == OGRE_PLATFORM_LINUX
++#elif OGRE_PLATFORM == OGRE_PLATFORM_LINUX || OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
++        // Android: $HOME is the app's external files folder (set by the Android glue).
+         char* env_SNAP = getenv("SNAP_USER_COMMON");
+         if(env_SNAP)
+             ror_homedir = env_SNAP;

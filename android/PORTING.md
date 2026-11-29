@@ -225,6 +225,13 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      install, glue window and file extraction, `RoR.log`, renderer start, crash or still running.
      It uploads logcat, `RoR.log`, the extracted file list and a screenshot as the `emulator-boot`
      artifact. It is diagnostic (`continue-on-error`) until the first boot works.
+   - **Emulator run 23:** the APK installs (so ARM translation works), the glue gets its window and
+     extracts the game files, then the app crashes about 11 s in, before `RoR.log` exists. Found by
+     reading the code: `SetUpProgramPaths()` builds the user folder in a Windows/Linux/Apple `#if`
+     chain with no Android branch. RoR's user folder was therefore `""`, so the logs, config and
+     cache paths all broke. Fixed by `0007-android-user-dir-like-linux.patch`. The emulator job now
+     also prints crash details to the job log, because the artifact host isn't reachable from the
+     dev container.
    - **Runs 20–22 passed:** the CI job `apk` builds `RigsOfRods-debug-apk` (about 113 MB), including
      the content-pack downloader and the "Install in Rigs Of Rods" mod importer. It has not run on a
      device or emulator yet.
