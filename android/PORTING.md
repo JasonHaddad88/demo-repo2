@@ -405,3 +405,13 @@ stays up the full 180 s with no crash and no error popup. The OgreTerrain SM2 GL
 logged, i.e. `CPreprocessor::Parse` returned TK_ERROR without reporting, or empty output.
 Diagnostic OGRE patch (build-ogre.sh, OgreGLSLShaderCommon.cpp): on that failure log which case it is,
 source size, preprocessor defines and the first 1500 chars of the source; the emulator test prints it.
+
+### Run 40: root cause of the blank terrain — RoR's terrain generator has no GLSL ES path
+The diagnostic dump showed every OgreTerrain program reaching the preprocessor with **0 bytes** of
+source. RoR does not use OGRE's terrain material generator but its own copy,
+`source/main/terrain/OgreTerrainPSSMMaterialGenerator.{h,cpp}`; only its Cg/HLSL helper writes shader
+code — `ShaderHelperGLSL` and `ShaderHelperGLSLES` are empty stubs (desktop always takes the Cg path).
+RoR patch 0012: on Android, `TerrainGeometryManager` uses OGRE's `TerrainMaterialGeneratorA` (its
+SM2 profile writes GLSL ES) and configures it from the same terrain settings (lightmap, normal/
+specular/parallax mapping, global colour map; dynamic shadows off as in patch 0005); the PSSM
+shadow-manager hookup is skipped and the later PSSM shadow query is null-safe.

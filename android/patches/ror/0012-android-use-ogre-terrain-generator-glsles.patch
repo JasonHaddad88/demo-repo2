@@ -1,0 +1,70 @@
+diff --git a/source/main/terrain/TerrainGeometryManager.cpp b/source/main/terrain/TerrainGeometryManager.cpp
+index 5d2a5b0..0a22677 100644
+--- a/source/main/terrain/TerrainGeometryManager.cpp
++++ b/source/main/terrain/TerrainGeometryManager.cpp
+@@ -32,6 +32,9 @@
+ #include "Terrn2FileFormat.h"
+ #include "ShadowManager.h"
+ #include "OgreTerrainPSSMMaterialGenerator.h"
++#ifdef __ANDROID__
++#include <Terrain/OgreTerrainMaterialGeneratorA.h>
++#endif
+ #include "OTCFileFormat.h"
+ 
+ #include <OgreLight.h>
+@@ -434,8 +437,16 @@ void TerrainGeometryManager::configureTerrainDefaults()
+     }
+     else
+     {
++#ifdef __ANDROID__
++        // RoR's PSSM terrain generator only writes Cg/HLSL shaders: its GLSL and GLSL ES helpers are
++        // empty stubs, so on OpenGL ES every terrain program had no source and the ground was blank.
++        // OGRE's own generator writes GLSL ES.
++        terrainOptions->setDefaultMaterialGenerator(
++            Ogre::TerrainMaterialGeneratorPtr(new Ogre::TerrainMaterialGeneratorA()));
++#else
+         terrainOptions->setDefaultMaterialGenerator(
+             Ogre::TerrainMaterialGeneratorPtr(new Ogre::TerrainPSSMMaterialGenerator()));
++#endif
+     }
+     // Configure global
+     terrainOptions->setMaxPixelError(m_spec->max_pixel_error);
+@@ -462,6 +473,21 @@ void TerrainGeometryManager::configureTerrainDefaults()
+ 
+     // optimizations
+     TerrainPSSMMaterialGenerator::SM2Profile* matProfile = nullptr;
++#ifdef __ANDROID__
++    if (custom_mat.empty())
++    {
++        auto* profile = static_cast<Ogre::TerrainMaterialGeneratorA::SM2Profile*>(terrainOptions->getDefaultMaterialGenerator()->getActiveProfile());
++        if (profile)
++        {
++            profile->setLightmapEnabled(m_spec->lightmap_enabled);
++            profile->setLayerNormalMappingEnabled(m_spec->norm_map_enabled);
++            profile->setLayerSpecularMappingEnabled(m_spec->spec_map_enabled);
++            profile->setLayerParallaxMappingEnabled(m_spec->parallax_enabled);
++            profile->setGlobalColourMapEnabled(m_spec->global_colormap_enabled);
++            profile->setReceiveDynamicShadowsEnabled(false); // shadows are off on Android (patch 0005)
++        }
++    }
++#else
+     if (custom_mat.empty())
+     {
+         matProfile = static_cast<TerrainPSSMMaterialGenerator::SM2Profile*>(terrainOptions->getDefaultMaterialGenerator()->getActiveProfile());
+@@ -486,6 +512,7 @@ void TerrainGeometryManager::configureTerrainDefaults()
+             terrainManager->getShadowManager()->updateTerrainMaterial(matProfile);
+         }
+     }
++#endif // __ANDROID__
+ 
+     terrainOptions->setLayerBlendMapSize   (m_spec->layer_blendmap_size);
+     terrainOptions->setCompositeMapSize    (m_spec->composite_map_size);
+@@ -493,7 +520,7 @@ void TerrainGeometryManager::configureTerrainDefaults()
+     terrainOptions->setSkirtSize           (m_spec->skirt_size);
+     terrainOptions->setLightMapSize        (m_spec->lightmap_size);
+ 
+-    if (custom_mat.empty())
++    if (custom_mat.empty() && matProfile) // no PSSM profile on Android
+     {
+         if (matProfile->getReceiveDynamicShadowsPSSM())
+         {
