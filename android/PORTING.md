@@ -97,6 +97,11 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      audio is desktop-only, so `0003-cmake-android-no-mumble-no-x11.patch` leaves out `USE_MUMBLE` on
      Android. The same patch replaces the desktop link flags `X11 -ldl -lrt` with `-ldl android log`.
 
+   **Fourth probe (run 9): every RoR source file compiles for Android.** The only failure was the final
+   link. Patch 0003 had passed `"-ldl android log"` as one quoted string, so the linker looked for
+   files named `android` and `log`. It is now a CMake list. The probe also reports undefined symbols
+   grouped by namespace, for the link errors that come next.
+
    Next: the link step. RoR builds a desktop executable; on Android it has to become the shared library
    that a NativeActivity loads. That work overlaps with milestone 3.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.

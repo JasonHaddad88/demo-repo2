@@ -73,6 +73,11 @@ FAILED="$(grep -c '^FAILED:' ror-build.log || true)"
   grep -oE "'[^']+' file not found" ror-build.log | sort | uniq -c | sort -rn | head -30
   echo '```'; echo "#### Most common missing names"; echo '```'
   grep -oE "(undeclared identifier|no member named|unknown type name)[^']*'[^']+'" ror-build.log | sort | uniq -c | sort -rn | head -40
+  echo '```'; echo "#### Link: undefined symbols by namespace (lld)"; echo '```'
+  grep -oE 'undefined symbol: .*' ror-build.log | sed -E 's/undefined symbol: //; s/\(.*//' \
+    | sed -E 's/^(vtable for |typeinfo for )?([A-Za-z_]+)::.*/\2::/' | sort | uniq -c | sort -rn | head -25
+  echo '```'; echo "#### Link: first undefined symbols"; echo '```'
+  grep -oE 'undefined symbol: .*' ror-build.log | sort -u | head -30
   echo '```'; echo "#### First errors (unmasked)"; echo '```'
   grep -E 'error:' ror-build.log | sed -E 's|.*/ror-src/||' | head -40
   echo '```'
