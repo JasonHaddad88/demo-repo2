@@ -13,6 +13,9 @@ row() { echo "| $1 | $2 |" >> "$SUMMARY"; echo "$1: $2"; }
 { echo "### 📱 Emulator boot test"; echo; echo "| Check | Result |"; echo "|---|---|"; } >> "$SUMMARY"
 
 row "Emulator ABIs" "$(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+# Root adbd (emulator images allow it) so the test can read the app's external folder (RoR.log) and
+# write its internal one (android-args.txt).
+adb root >/dev/null 2>&1 && adb wait-for-device
 adb logcat -c
 
 if adb install -r -g "$APK" > "$OUT/install.txt" 2>&1; then
@@ -57,6 +60,8 @@ row "RoR error popup" "$(grep -oE '\[RoR\|ErrorPopupDialog\][^$]*' "$OUT/logcat.
 row "Last startup checkpoint" "$(grep -oE 'startup: .*' "$OUT/logcat-ror.txt" | tail -1 | sed 's/startup: //' || true)"
 row "Result after ${ELAPSED}s" "$RESULT"
 row "Screenshot" "$(du -h "$OUT/screen.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
+CACHED="$(grep -oE "Preparing to add file '[^']+\.(truck|car|boat|airplane|trailer|load|fixed|train|terrn2|skin)'" "$OUT/logcat.txt" | sed "s/Preparing to add file //" | sort -u | tr '\n' ' ')"
+row "Mod cache: vehicles/terrains found" "${CACHED:-none}"
 
 {
   echo; echo "<details><summary>RigsOfRods logcat</summary>"; echo; echo '```'; tail -40 "$OUT/logcat-ror.txt"; echo '```'; echo "</details>"
@@ -81,4 +86,37 @@ fi
 echo "================ app log lines (pid) ================"
 PID_LINES="$(grep -E 'local\.ror\.android|RigsOfRods|OGRE|libRoR' "$OUT/logcat.txt" | tail -60)"; echo "$PID_LINES"
 
-[ "$RESULT" = "still running after ${RUN_SECS}s" ]
+# ---------------------------------------------------------------------------------------------------
+# Phase 2: start straight in the bundled official terrain, driving a bundled vehicle (RoR command line
+# via android-args.txt), so the simulation and the on-screen controls get exercised.
+TERRAIN_SECS="${TERRAIN_SECS:-180}"
+TERRAIN_ARGS="-map simple2.terrn2 -truck 95bbUID-agoras.truck -enter"
+adb shell am force-stop "$PKG"
+adb shell "echo '$TERRAIN_ARGS' > /data/data/$PKG/files/android-args.txt && chmod 644 /data/data/$PKG/files/android-args.txt"
+adb logcat -c
+adb shell am start -W -n "$PKG/.RoRActivity" > "$OUT/start-terrain.txt" 2>&1
+START=$(date +%s); RESULT2="still running after ${TERRAIN_SECS}s"
+while [ $(( $(date +%s) - START )) -lt "$TERRAIN_SECS" ]; do
+  sleep 10
+  if adb logcat -d | grep -qE 'Fatal signal|FATAL EXCEPTION|Abort message'; then RESULT2="crashed"; break; fi
+  if [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then RESULT2="process exited"; break; fi
+  if adb logcat -d -s RigsOfRods | grep -q 'RoR main() returned'; then RESULT2="RoR exited early"; break; fi
+done
+ELAPSED2=$(( $(date +%s) - START ))
+adb exec-out screencap -p > "$OUT/screen-terrain.png" 2>/dev/null || true
+adb logcat -d > "$OUT/logcat-terrain.txt"
+adb shell "cat $USER_DIR/logs/RoR.log" > "$OUT/RoR-terrain.log" 2>/dev/null || true
+adb shell rm -f "/data/data/$PKG/files/android-args.txt"
+
+row "Terrain run: args" "$(grep -oE 'android-args.txt: .*' "$OUT/logcat-terrain.txt" | head -1)"
+row "Terrain run: RoR error popup" "$(grep -oE '\[RoR\|ErrorPopupDialog\][^$]*' "$OUT/logcat-terrain.txt" | head -1 | cut -c1-160 || true)"
+row "Terrain run: result after ${ELAPSED2}s" "$RESULT2"
+row "Terrain run: screenshot" "$(du -h "$OUT/screen-terrain.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
+echo "================ terrain run: terrain/actor log lines ================"
+grep -iE 'terrain|terrn|actor|spawn|ErrorPopupDialog|Exception' "$OUT/logcat-terrain.txt" | grep -E ' (OGRE|RigsOfRods) ' | tail -60
+echo "================ terrain run: crash ================"
+grep -E -A40 'Fatal signal|FATAL EXCEPTION|Abort message|\*\*\* \*\*\* \*\*\*' "$OUT/logcat-terrain.txt" | head -120
+T="$(adb shell 'ls -t /data/tombstones/ 2>/dev/null | head -1' | tr -d '\r')"
+[ "$RESULT2" = crashed ] && [ -n "$T" ] && adb shell "cat /data/tombstones/$T" | head -150
+
+[ "$RESULT" = "still running after ${RUN_SECS}s" ] && [ "$RESULT2" = "still running after ${TERRAIN_SECS}s" ]

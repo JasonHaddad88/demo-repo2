@@ -366,3 +366,15 @@ Run 35: everything green; `Android_gamepad.map` is no longer reported missing.
 - OgreCore.zip gets OGRE 1.11.6's `StdQuad_Tex{2,2a,3,4}_vp.glsles` (MIT; declared by RoR's
   StdQuad_vp.program for GLSL ES but not shipped; same `worldViewProj` uniform). The APK job's sparse
   OGRE fetch now includes them.
+
+### Run 36 ✅ (fonts + compositor quads fixed) → emulator test drives in a terrain (run 37)
+Run 36: the fontdef and StdQuad errors are gone; RoR still runs 300 s clean. Left (non-fatal, same
+content as upstream): `managed_mats_vehicles.material(103)` can't find `Shadows/managed/base_receiver`
+(defined in managed_materials/shadows/pssm/off; only this file is affected, cause unconfirmed) and
+`managed_mats_vehicles_transparent_nicemetal.material(125)` has `texture_alias specular_tex 2d`
+(extra argument rejected by OGRE 1.11).
+- Glue: optional `files/android-args.txt` (app-internal) = extra RoR command-line arguments.
+- Emulator test: roots adbd first (to read RoR.log in the app's external folder), reports which
+  vehicles/terrains RoR's mod cache found, then a second phase relaunches RoR with
+  `-map simple2.terrn2 -truck 95bbUID-agoras.truck -enter` (both bundled from RigsOfRods/content,
+  GPLv3) for 180 s and screenshots it (`screen-terrain.png`): simulation + on-screen controls.

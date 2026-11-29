@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <vector>
 #include <sys/stat.h>
 
 extern "C" int main(int argc, char* argv[]);   // RoR's entry point (source/main/main.cpp)
@@ -462,10 +463,21 @@ void android_main(android_app* app)
         ProcessEvents(/*block=*/true);
     if (g_quit) return;
 
-    char arg0[] = "RoR";
-    char* argv[] = {arg0, nullptr};
+    // Optional extra RoR command-line arguments (e.g. "-map simple2.terrn2 -truck <file> -enter"), one
+    // file in the app's internal folder; debug builds can write it with `adb shell run-as`. Used by the
+    // emulator test to start straight in a terrain.
+    std::vector<std::string> args = {"RoR"};
+    if (FILE* f = std::fopen((data_dir + "/android-args.txt").c_str(), "r")) {
+        char word[512];
+        while (args.size() < 32 && std::fscanf(f, "%511s", word) == 1) args.push_back(word);
+        std::fclose(f);
+        ROR_LOGI("android-args.txt: %zu extra argument(s)", args.size() - 1);
+    }
+    std::vector<char*> argv;
+    for (std::string& a: args) argv.push_back(&a[0]);
+    argv.push_back(nullptr);
     RoRAndroid_Breadcrumb("calling RoR main()");
-    const int rc = main(1, argv);
+    const int rc = main((int)args.size(), argv.data());
     ROR_LOGI("RoR main() returned %d", rc);
 
     ANativeActivity_finish(app->activity);
