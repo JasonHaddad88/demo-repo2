@@ -135,6 +135,18 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      which serves as RoR's user folder.
    - **Shaders.** Use the RTShaderSystem and GLSL ES fallbacks so that materials render without Cg.
    - **APK.** Build it with Gradle in CI, using a debug-signed artifact first.
+   - **Status (decision-independent part, in progress):** `android/app-glue/RoRAndroidGlue.cpp` and
+     RoR patch `0004-android-nativeactivity-shared-library.patch` make RoR a NativeActivity library.
+     - **Entry point:** `android_main()` waits for the window, sets `HOME` to app storage and
+       `ROR_PROCESS_DIR` to the extracted game files, then calls RoR's own `main()`.
+     - **Main loop:** it calls `RoRAndroid_PumpEvents()` once per frame. This handles lifecycle, touch
+       (finger 1 is the cursor and left button; finger 2 holds the right button for the camera), keys
+       and one virtual gamepad, and it sleeps while the app is in the background.
+     - **OGRE:** it loads its statically linked plugins with `StaticPluginLoader` and renders into the
+       NativeActivity window (`externalWindowHandle` / `androidConfig`).
+     - **CI check:** the build verifies that `libRoR.so` exports `ANativeActivity_onCreate`,
+       `android_main` and `main`, and uploads a stripped copy.
+     - **Known gap:** recreating the GL surface after the app is backgrounded needs testing on a device.
    - **Decisions needed from the project owner before packaging:**
      - app name and application ID
      - minimum Android version (the native builds currently target API 26, Android 8.0)

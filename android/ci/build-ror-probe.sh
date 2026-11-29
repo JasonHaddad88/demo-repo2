@@ -7,6 +7,7 @@ OGRE="${1:?}"; MYGUI="${2:?}"; CAELUM="${3:?}"; PROFILE="${4:?}"
 CI="$(cd "$(dirname "$0")" && pwd)"
 ROR_SHA="${ROR_SHA:-c504904a72feeee01c0612449d50322e18e42ba8}"   # upstream master, 2026-11-21
 SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
+NDK="${NDK:?set NDK to the Android NDK path}"
 
 if [ ! -d ror-src/.git ]; then
   git init -q ror-src
@@ -50,6 +51,8 @@ cmake -S ror-src -B ror-build -G Ninja \
   -DCaelum_INCLUDE_DIR="$CAELUM_INC" -DCaelum_LIBRARY="$CAELUM_LIB" \
   -DOIS_SHIM_PREFIX="$PWD/ois-android" \
   -DCMAKE_CXX_STANDARD_LIBRARIES="$OGRE/lib/libcpufeatures.a" \
+  -DROR_ANDROID_GLUE_SOURCES="$CI/../app-glue/RoRAndroidGlue.cpp;$NDK/sources/android/native_app_glue/android_native_app_glue.c" \
+  -DROR_ANDROID_GLUE_INCLUDE_DIRS="$CI/../app-glue;$NDK/sources/android/native_app_glue;$PWD/ois-android/include/ois" \
   -DROR_USE_PCH=ON -DROR_CREATE_CONTENT_FOLDER=OFF -DROR_BUILD_DOC_DOXYGEN=OFF \
   > ror-configure.log 2>&1
 CONF=$?
@@ -84,4 +87,20 @@ FAILED="$(grep -c '^FAILED:' ror-build.log || true)"
   grep -E 'error:' ror-build.log | sed -E 's|.*/ror-src/||' | head -40
   echo '```'
 } | tee -a "$SUMMARY"
+# On Android RoR must come out as a NativeActivity shared library (patch 0004).
+if [ $BUILD -eq 0 ]; then
+  SO="$(find ror-build -name 'libRoR.so' | head -1)"
+  NM="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+  if [ -z "$SO" ]; then
+    echo "### ❌ build succeeded but no libRoR.so was produced" | tee -a "$SUMMARY"; exit 1
+  fi
+  for sym in ANativeActivity_onCreate android_main main; do
+    if ! "$NM" -D --defined-only "$SO" | grep -qE " T $sym\$"; then
+      echo "### ❌ libRoR.so does not export $sym" | tee -a "$SUMMARY"; exit 1
+    fi
+  done
+  mkdir -p ror-android
+  "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" -o ror-android/libRoR.so "$SO"
+  echo "### ✅ libRoR.so: NativeActivity library, $(du -h ror-android/libRoR.so | cut -f1) stripped; exports ANativeActivity_onCreate, android_main, main" | tee -a "$SUMMARY"
+fi
 exit $BUILD

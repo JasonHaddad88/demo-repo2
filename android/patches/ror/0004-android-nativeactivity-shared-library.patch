@@ -1,0 +1,113 @@
+diff --git a/source/main/AppContext.cpp b/source/main/AppContext.cpp
+index ffcd063..9fc2248 100644
+--- a/source/main/AppContext.cpp
++++ b/source/main/AppContext.cpp
+@@ -20,6 +20,10 @@
+ */
+ 
+ #include "AppContext.h"
++#if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
++#include "RoRAndroidGlue.h"
++#include <Bites/OgreStaticPluginLoader.h>
++#endif
+ 
+ #include "AdvancedScreen.h"
+ #include "Actor.h"
+@@ -230,6 +234,11 @@ bool AppContext::SetUpRendering()
+     LOG(fmt::format("[RoR|Startup|Rendering] Creating OGRE renderer Root object, config='{}'", cfg_filepath));
+     m_ogre_root = new Ogre::Root("", cfg_filepath, log_filepath);
+ 
++#if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
++    // Static OGRE build: the GLES2 render system and other plugins are linked in, not loaded via plugins.cfg.
++    static OgreBites::StaticPluginLoader s_static_plugins;
++    s_static_plugins.load();
++#else
+     // load OGRE plugins manually
+ #ifdef _DEBUG
+     std::string plugins_path = PathCombine(RoR::App::sys_process_dir->getStr(), "plugins_d.cfg");
+@@ -260,6 +269,7 @@ bool AppContext::SetUpRendering()
+         return false;
+     }
+ 
++#endif // OGRE_PLATFORM_ANDROID
+     // Load renderer configuration
+     bool autodetect_resolution = false;
+     try
+@@ -333,6 +343,12 @@ bool AppContext::SetUpRendering()
+     miscParams["windowProc"] = Ogre::StringConverter::toString((size_t)OgreBites::WindowEventUtilities::_WndProc);
+ #endif
+ 
++#if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
++    // Render into the NativeActivity's window instead of creating one.
++    miscParams["externalWindowHandle"] = Ogre::StringConverter::toString((size_t)RoRAndroid_GetNativeWindow());
++    miscParams["androidConfig"] = Ogre::StringConverter::toString((size_t)RoRAndroid_GetConfiguration());
++#endif
++
+     // Validate rendering resolution
+     Ogre::uint32 width, height;
+     std::istringstream mode (ropts["Video Mode"].currentValue);
+diff --git a/source/main/CMakeLists.txt b/source/main/CMakeLists.txt
+index 6319bdc..63a1331 100644
+--- a/source/main/CMakeLists.txt
++++ b/source/main/CMakeLists.txt
+@@ -346,7 +346,17 @@ endif ()
+ #  EXECUTABLE TARGET
+ ####################################################################################################
+ set(BINNAME "RoR")
+-add_executable(${BINNAME} ${SOURCE_FILES})
++if (ANDROID)
++    # Android: RoR is a shared library loaded by a NativeActivity. android_main() in the glue
++    # (ROR_ANDROID_GLUE_SOURCES, from the Android port) prepares the app and calls main().
++    add_library(${BINNAME} SHARED ${SOURCE_FILES} ${ROR_ANDROID_GLUE_SOURCES})
++    target_include_directories(${BINNAME} PRIVATE ${ROR_ANDROID_GLUE_INCLUDE_DIRS})
++    set_source_files_properties(${ROR_ANDROID_GLUE_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
++    # Keep the NativeActivity entry point: nothing inside the library references it.
++    target_link_options(${BINNAME} PRIVATE "-Wl,-u,ANativeActivity_onCreate")
++else ()
++    add_executable(${BINNAME} ${SOURCE_FILES})
++endif ()
+ 
+ if (WIN32)
+     set_target_properties(${BINNAME} PROPERTIES WIN32_EXECUTABLE YES)
+diff --git a/source/main/main.cpp b/source/main/main.cpp
+index c0c1b7b..668b17f 100644
+--- a/source/main/main.cpp
++++ b/source/main/main.cpp
+@@ -68,6 +68,10 @@
+ #   include <curl/curl.h>
+ #endif //USE_CURL
+ 
++#ifdef __ANDROID__
++#include "RoRAndroidGlue.h"
++#endif
++
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -334,6 +338,10 @@ int main(int argc, char *argv[])
+         {
+             App::GetAppContext()->PrepareProfiler();
+             OgreBites::WindowEventUtilities::messagePump();
++#ifdef __ANDROID__
++            if (RoRAndroid_PumpEvents()) // Android is destroying the app
++                App::app_state->setVal((int)AppState::SHUTDOWN);
++#endif
+ 
+             // Halt physics (wait for async tasks to finish)
+             if (App::app_state->getEnum<AppState>() == AppState::SIMULATION)
+diff --git a/source/main/utils/PlatformUtils.cpp b/source/main/utils/PlatformUtils.cpp
+index b5e2189..6dd0d9f 100644
+--- a/source/main/utils/PlatformUtils.cpp
++++ b/source/main/utils/PlatformUtils.cpp
+@@ -186,6 +186,11 @@ std::string GetExecutablePath()
+ {
+     const int BUF_SIZE = 500;
+     std::string buf_str(BUF_SIZE, 0);
++#ifdef __ANDROID__
++    // /proc/self/exe is the system app launcher on Android; the glue says where the game files are.
++    if (const char* dir = getenv("ROR_PROCESS_DIR"))
++        return std::string(dir) + "/RoR";
++#endif
+     // Linux or POSIX assumed; http://stackoverflow.com/a/625523
+     if (readlink("/proc/self/exe", &buf_str[0], BUF_SIZE-1) == -1)
+     {

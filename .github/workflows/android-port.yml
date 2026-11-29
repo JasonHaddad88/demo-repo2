@@ -174,7 +174,7 @@ jobs:
 
       - name: Set up NDK and Conan
         run: |
-          NDK="$(android/ci/pick-ndk.sh)"; echo "Using NDK: $NDK"
+          NDK="$(android/ci/pick-ndk.sh)"; echo "NDK=$NDK" >> "$GITHUB_ENV"; echo "Using NDK: $NDK"
           pipx install conan
           conan profile detect --force
           conan remote add rigs-of-rods-deps https://nexus.anotherfoxguy.com/repository/rigs-of-rods/ -f
@@ -191,3 +191,9 @@ jobs:
         with:
           name: ror-probe-logs
           path: ror-*.log
+
+      - name: Upload libRoR.so
+        uses: actions/upload-artifact@v7
+        with:
+          name: libRoR-android-arm64
+          path: ror-android/libRoR.so
