@@ -55,7 +55,7 @@ jobs:
           path: logs/
 
   ois-shim-tests:
-    name: OIS shim host tests
+    name: Host tests (OIS shim, asset manifest)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -67,6 +67,14 @@ jobs:
             -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
           cmake --build ois-test
           ./ois-test/ois_shim_test
+
+      - name: Asset manifest parser and generator
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            android/app-glue/tests/manifest_test.cpp -o manifest_test
+          git clone -q --depth 1 https://github.com/RigsOfRods/rigs-of-rods.git ror-src
+          android/ci/make-asset-manifest.sh ror-src/resources "$(git -C ror-src rev-parse --short HEAD)" > ror-manifest.txt
+          ./manifest_test ror-manifest.txt
 
   ogre-upstream:
     name: OGRE 1.11.6 from source (GLES2)

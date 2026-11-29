@@ -1,17 +1,22 @@
 // Android NativeActivity glue for Rigs of Rods: see RoRAndroidGlue.h.
 #include "RoRAndroidGlue.h"
+#include "AssetManifest.h"
 
 #include <OISAndroid.h>
 
+#include <android/asset_manager.h>
 #include <android/input.h>
 #include <android/keycodes.h>
 #include <android/log.h>
 #include <android/native_window.h>
 #include <android_native_app_glue.h>
 
+#include <cerrno>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <sys/stat.h>
 
 extern "C" int main(int argc, char* argv[]);   // RoR's entry point (source/main/main.cpp)
 
@@ -169,6 +174,85 @@ void ProcessEvents(bool block)
     }
 }
 
+// ---------------------------------------------------------------- game files
+
+/// mkdir -p for the parent folders of `path`.
+bool MakeParentDirs(const std::string& path)
+{
+    for (size_t i = 1; i < path.size(); ++i) {
+        if (path[i] != '/') continue;
+        const std::string dir = path.substr(0, i);
+        if (mkdir(dir.c_str(), 0700) != 0 && errno != EEXIST) return false;
+    }
+    return true;
+}
+
+bool ReadAsset(AAssetManager* mgr, const std::string& name, std::string& out)
+{
+    AAsset* a = AAssetManager_open(mgr, name.c_str(), AASSET_MODE_BUFFER);
+    if (!a) return false;
+    out.assign(static_cast<const char*>(AAsset_getBuffer(a)), (size_t)AAsset_getLength(a));
+    AAsset_close(a);
+    return true;
+}
+
+bool CopyAssetToFile(AAssetManager* mgr, const std::string& asset, const std::string& dest)
+{
+    AAsset* a = AAssetManager_open(mgr, asset.c_str(), AASSET_MODE_STREAMING);
+    if (!a) return false;
+    bool ok = MakeParentDirs(dest);
+    FILE* f = ok ? std::fopen(dest.c_str(), "wb") : nullptr;
+    ok = f != nullptr;
+    char buf[64 * 1024];
+    int n = 0;
+    while (ok && (n = AAsset_read(a, buf, sizeof(buf))) > 0)
+        ok = std::fwrite(buf, 1, (size_t)n, f) == (size_t)n;
+    ok = ok && n == 0;
+    if (f && std::fclose(f) != 0) ok = false;
+    AAsset_close(a);
+    return ok;
+}
+
+/// Copy the APK's game files (assets/game/, listed in assets/ror-manifest.txt) into `game_dir` when
+/// the manifest's version differs from the one recorded by the last successful extraction.
+void ExtractGameFiles(AAssetManager* mgr, const std::string& game_dir)
+{
+    std::string text, error;
+    if (!ReadAsset(mgr, "ror-manifest.txt", text)) {
+        ROR_LOGI("no ror-manifest.txt in the APK; using game files already in %s", game_dir.c_str());
+        return;
+    }
+    RoRAndroid::AssetManifest manifest;
+    if (!RoRAndroid::ParseAssetManifest(text, manifest, error)) {
+        ROR_LOGI("bad ror-manifest.txt: %s", error.c_str());
+        return;
+    }
+    const std::string stamp_path = game_dir + "/.ror-extracted-version";
+    std::string installed;
+    if (FILE* f = std::fopen(stamp_path.c_str(), "rb")) {
+        char buf[256];
+        const size_t n = std::fread(buf, 1, sizeof(buf), f);
+        installed.assign(buf, n);
+        std::fclose(f);
+    }
+    if (installed == manifest.version) return;
+
+    ROR_LOGI("extracting %zu game files (version %s)", manifest.files.size(), manifest.version.c_str());
+    for (const std::string& rel : manifest.files) {
+        if (!CopyAssetToFile(mgr, "game/" + rel, game_dir + "/" + rel)) {
+            // Leave the stamp unwritten so the next launch retries.
+            ROR_LOGI("failed to extract %s", rel.c_str());
+            return;
+        }
+    }
+    // Written last: a crash mid-extraction means the next launch starts over.
+    if (FILE* f = std::fopen(stamp_path.c_str(), "wb")) {
+        std::fwrite(manifest.version.data(), 1, manifest.version.size(), f);
+        std::fclose(f);
+    }
+    ROR_LOGI("game files extracted");
+}
+
 } // namespace
 
 extern "C" ANativeWindow* RoRAndroid_GetNativeWindow(void) { return g_app ? g_app->window : nullptr; }
@@ -195,7 +279,12 @@ void android_main(android_app* app)
     setenv("HOME", data_dir.c_str(), 1);
     // RoR looks for its game resources next to its executable; on Android that is the folder the APK's
     // resources are extracted to (see RoR patch 0004 for GetExecutablePath).
-    setenv("ROR_PROCESS_DIR", (data_dir + "/game").c_str(), 1);
+    const std::string game_dir = data_dir + "/game";
+    setenv("ROR_PROCESS_DIR", game_dir.c_str(), 1);
+    // First launch / after an update: copy the game files out of the APK (blocking for now; a
+    // progress screen can come later).
+    mkdir(game_dir.c_str(), 0700);
+    ExtractGameFiles(app->activity->assetManager, game_dir);
 
     // One virtual gamepad so RoR's input maps can bind controller axes and buttons.
     g_gamepad = OIS::Android::addGamepad("Android gamepad", 6, 15);
