@@ -415,3 +415,10 @@ RoR patch 0012: on Android, `TerrainGeometryManager` uses OGRE's `TerrainMateria
 SM2 profile writes GLSL ES) and configures it from the same terrain settings (lightmap, normal/
 specular/parallax mapping, global colour map; dynamic shadows off as in patch 0005); the PSSM
 shadow-manager hookup is skipped and the later PSSM shadow query is null-safe.
+
+### Run 41 ✅: terrain shaders compile on GLES
+With patch 0012 (OGRE's TerrainMaterialGeneratorA), no terrain program fails anymore — no "Failed to
+preprocess", no "no supportable Techniques" for OgreTerrain materials. simple2 loads fully
+("TERRAIN LOADING DONE", "Press CTRL+G to spawn a vehicle") and RoR runs the full 180 s there.
+Still untested in CI: driving a vehicle (the emulator's ARM translator SIGILLs when the bus spawns —
+needs an x86_64 test build), and what the screen looks like (screenshots are only in the artifact).
