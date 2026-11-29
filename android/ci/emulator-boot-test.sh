@@ -41,6 +41,7 @@ row "Glue: window ready" "$(has 'window ready' "$OUT/logcat-ror.txt")"
 row "Glue: game files extracted" "$(has 'game files extracted' "$OUT/logcat-ror.txt")"
 row "RoR.log written" "$([ -s "$OUT/RoR.log" ] && echo "✅ $(wc -l < "$OUT/RoR.log") lines" || echo "❌")"
 row "Renderer started (render window created)" "$(has 'Creating render window' "$OUT/RoR.log")"
+row "Last startup checkpoint" "$(grep -oE 'startup: .*' "$OUT/logcat-ror.txt" | tail -1 | sed 's/startup: //' || true)"
 row "Result after ${ELAPSED}s" "$RESULT"
 row "Screenshot" "$(du -h "$OUT/screen.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
 
@@ -56,6 +57,12 @@ echo "================ RigsOfRods logcat ================"; tail -60 "$OUT/logca
 echo "================ RoR.log (tail) ================"; tail -60 "$OUT/RoR.log" 2>/dev/null
 echo "================ crash ================"
 grep -E -A40 'Fatal signal|FATAL EXCEPTION|Abort message|\*\*\* \*\*\* \*\*\*' "$OUT/logcat.txt" | head -120
+echo "================ tombstone (adb root) ================"
+if adb root >/dev/null 2>&1; then
+  adb wait-for-device
+  T="$(adb shell 'ls -t /data/tombstones/ 2>/dev/null | head -1' | tr -d '\r')"
+  [ -n "$T" ] && adb shell "cat /data/tombstones/$T" > "$OUT/tombstone.txt" 2>/dev/null && head -150 "$OUT/tombstone.txt"
+fi
 echo "================ app log lines (pid) ================"
 PID_LINES="$(grep -E 'local\.ror\.android|RigsOfRods|OGRE|libRoR' "$OUT/logcat.txt" | tail -60)"; echo "$PID_LINES"
 

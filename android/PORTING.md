@@ -232,6 +232,11 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      cache paths all broke. Fixed by `0007-android-user-dir-like-linux.patch`. The emulator job now
      also prints crash details to the job log, because the artifact host isn't reachable from the
      dev container.
+   - **Emulator run 25 (with patch 0007):** the same crash. It is a `SIGSEGV` null dereference (fault
+     addr `0x18`) on the main thread about 120 ms after "window ready", inside ARM-translated code, so
+     the backtrace has no symbols. `0008-android-startup-breadcrumbs.patch` logs a logcat checkpoint
+     (`startup: <step>`) before each of 21 startup steps in RoR's `main()`. The emulator job shows
+     the last checkpoint and, via `adb root`, the full tombstone.
    - **Runs 20–22 passed:** the CI job `apk` builds `RigsOfRods-debug-apk` (about 113 MB), including
      the content-pack downloader and the "Install in Rigs Of Rods" mod importer. It has not run on a
      device or emulator yet.

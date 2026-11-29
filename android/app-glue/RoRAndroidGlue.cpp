@@ -266,6 +266,11 @@ extern "C" ANativeWindow* RoRAndroid_GetNativeWindow(void) { return g_app ? g_ap
 
 extern "C" AConfiguration* RoRAndroid_GetConfiguration(void) { return g_app ? g_app->config : nullptr; }
 
+extern "C" void RoRAndroid_Breadcrumb(const char* step)
+{
+    __android_log_print(ANDROID_LOG_INFO, "RigsOfRods", "startup: %s", step ? step : "?");
+}
+
 extern "C" void RoRAndroid_SetSurfaceCallbacks(RoRAndroid_SurfaceLostFn lost, RoRAndroid_SurfaceRestoredFn restored)
 {
     g_on_surface_lost = lost;
@@ -317,6 +322,7 @@ void android_main(android_app* app)
 
     char arg0[] = "RoR";
     char* argv[] = {arg0, nullptr};
+    RoRAndroid_Breadcrumb("calling RoR main()");
     const int rc = main(1, argv);
     ROR_LOGI("RoR main() returned %d", rc);
 

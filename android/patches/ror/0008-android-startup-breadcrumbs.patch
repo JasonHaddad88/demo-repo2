@@ -1,0 +1,142 @@
+diff --git a/source/main/main.cpp b/source/main/main.cpp
+index 668b17f..712effb 100644
+--- a/source/main/main.cpp
++++ b/source/main/main.cpp
+@@ -70,6 +70,9 @@
+ 
+ #ifdef __ANDROID__
+ #include "RoRAndroidGlue.h"
++#define ROR_ANDROID_STEP(s) RoRAndroid_Breadcrumb(s) // logcat checkpoint (Android port)
++#else
++#define ROR_ANDROID_STEP(s)
+ #endif
+ 
+ #ifdef __cplusplus
+@@ -90,18 +93,22 @@ int main(int argc, char *argv[])
+ #endif
+ 
+         // Create cvars, set default values
++        ROR_ANDROID_STEP("cvars");
+         App::GetConsole()->cVarSetupBuiltins();
+ 
+         // Record main thread ID for checks
++        ROR_ANDROID_STEP("threads");
+         App::GetAppContext()->SetUpThreads();
+ 
+         // Update cvars 'sys_process_dir', 'sys_user_dir'
++        ROR_ANDROID_STEP("program paths");
+         if (!App::GetAppContext()->SetUpProgramPaths())
+         {
+             return -1; // Error already displayed
+         }
+ 
+         // Create OGRE default logger early
++        ROR_ANDROID_STEP("logging");
+         App::GetAppContext()->SetUpLogging();
+ 
+         // User directories
+@@ -116,9 +123,11 @@ int main(int argc, char *argv[])
+         App::sys_repo_attachments_dir->setStr(PathCombine(App::sys_user_dir->getStr(), "repo_attachments"));
+ 
+         // Load RoR.cfg - updates cvars
++        ROR_ANDROID_STEP("RoR.cfg");
+         App::GetConsole()->loadConfig();
+ 
+         // Process command line params - updates 'cli_*' cvars
++        ROR_ANDROID_STEP("command line");
+         App::GetConsole()->processCommandLine(argc, argv);
+ 
+         if (App::app_state->getEnum<AppState>() == AppState::PRINT_HELP_EXIT)
+@@ -133,6 +142,7 @@ int main(int argc, char *argv[])
+         }
+ 
+         // Find resources dir, update cvar 'sys_resources_dir'
++        ROR_ANDROID_STEP("resources dir");
+         if (!App::GetAppContext()->SetUpResourcesDir())
+         {
+             return -1; // Error already displayed
+@@ -142,6 +152,7 @@ int main(int argc, char *argv[])
+         CreateFolder(App::sys_config_dir->getStr());
+ 
+         // Load and start OGRE renderer, uses config directory
++        ROR_ANDROID_STEP("rendering (OGRE root, GLES2, window)");
+         if (!App::GetAppContext()->SetUpRendering())
+         {
+             return -1; // Error already displayed
+@@ -150,11 +161,13 @@ int main(int argc, char *argv[])
+         Ogre::TextureManager::getSingleton().setDefaultNumMipmaps(5);
+ 
+         // Deploy base config files from 'skeleton.zip'
++        ROR_ANDROID_STEP("config skeleton");
+         if (!App::GetAppContext()->SetUpConfigSkeleton())
+         {
+             return -1; // Error already displayed
+         }
+ 
++        ROR_ANDROID_STEP("overlay system");
+         Ogre::OverlaySystem* overlay_system = new Ogre::OverlaySystem(); //Overlay init
+ 
+         Ogre::ConfigOptionMap ropts = App::GetAppContext()->GetOgreRoot()->getRenderSystem()->getConfigOptions();
+@@ -180,6 +193,7 @@ int main(int argc, char *argv[])
+             Ogre::TextureManager::getSingleton()._getWarningTexture()->getBuffer()->blitFromMemory(pixels);
+         }
+ 
++        ROR_ANDROID_STEP("base resource packs");
+         App::GetContentManager()->AddResourcePack(ContentManager::ResourcePack::FLAGS);
+         App::GetContentManager()->AddResourcePack(ContentManager::ResourcePack::FONTS);
+         App::GetContentManager()->AddResourcePack(ContentManager::ResourcePack::ICONS);
+@@ -188,37 +202,46 @@ int main(int argc, char *argv[])
+         App::GetContentManager()->AddResourcePack(ContentManager::ResourcePack::SCRIPTS);
+ 
+ #ifndef NOLANG
++        ROR_ANDROID_STEP("language");
+         App::GetLanguageEngine()->setup();
+ #endif // NOLANG
+         App::GetConsole()->regBuiltinCommands(); // Call after localization had been set up
+ 
++        ROR_ANDROID_STEP("content manager");
+         App::GetContentManager()->InitContentManager();
+ 
+         // Set up rendering
++        ROR_ANDROID_STEP("gfx scene");
+         App::CreateGfxScene(); // Creates OGRE SceneManager, needs content manager
+         App::GetGfxScene()->GetSceneManager()->addRenderQueueListener(overlay_system);
++        ROR_ANDROID_STEP("camera");
+         App::CreateCameraManager(); // Creates OGRE Camera
+         App::GetGfxScene()->GetEnvMap().SetupEnvMap(); // Needs camera
+ 
++        ROR_ANDROID_STEP("gui");
+         App::CreateGuiManager(); // Needs scene manager
+ 
+         App::GetDiscordRpc()->Init();
+ 
++        ROR_ANDROID_STEP("input");
+         App::GetAppContext()->SetUpInput();
+ 
+ #ifdef USE_ANGELSCRIPT
+         CreateFolder(App::sys_scripts_dir->getStr());
++        ROR_ANDROID_STEP("script engine");
+         App::CreateScriptEngine();
+         CreateFolder(App::sys_server_scripts_dir->getStr());
+         App::CreateServerScript();
+         CreateFolder(App::sys_projects_dir->getStr());
+ #endif
+ 
++        ROR_ANDROID_STEP("menu wallpaper");
+         App::GetGuiManager()->SetUpMenuWallpaper();
+ 
+         // Add "this is obsolete" marker file to old config location
+         App::GetAppContext()->SetUpObsoleteConfMarker();
+ 
++        ROR_ANDROID_STEP("thread pool");
+         App::CreateThreadPool();
+ 
+         // Load inertia config file
+@@ -334,6 +357,7 @@ int main(int argc, char *argv[])
+ 
+         auto start_time = std::chrono::high_resolution_clock::now();
+ 
++        ROR_ANDROID_STEP("main loop");
+         while (App::app_state->getEnum<AppState>() != AppState::SHUTDOWN)
+         {
+             App::GetAppContext()->PrepareProfiler();
