@@ -1,0 +1,22 @@
+diff --git a/source/main/main.cpp b/source/main/main.cpp
+index 2e99232..b5d3055 100644
+--- a/source/main/main.cpp
++++ b/source/main/main.cpp
+@@ -2241,6 +2241,17 @@ int main(int argc, char *argv[])
+                     touch_mode = App::GetGameContext()->GetPlayerActor() ? 2 : 1;
+                 }
+                 RoRAndroid_SetTouchControlsMode(touch_mode);
++                // Diagnostics for testing without seeing the screen: the player vehicle's speed every 3 s
++                // while driving (the emulator test drives with the on-screen controls).
++                static float s_speed_log_timer = 0.f;
++                s_speed_log_timer += dt;
++                if (touch_mode == 2 && s_speed_log_timer > 3.f)
++                {
++                    s_speed_log_timer = 0.f;
++                    const ActorPtr& actor = App::GetGameContext()->GetPlayerActor();
++                    LOG(fmt::format("[RoR|Android] driving: speed {:.1f} m/s, wheel speed {:.1f} m/s",
++                        actor->getSpeed(), actor->getWheelSpeed()));
++                }
+                 RoRAndroid_TouchButton buttons[16];
+                 const int num_buttons = RoRAndroid_GetTouchButtons(buttons, 16);
+                 ImDrawList* drawlist = ImGui::GetForegroundDrawList();

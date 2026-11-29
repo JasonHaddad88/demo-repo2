@@ -127,10 +127,14 @@ adb shell rm -f "/data/data/$PKG/files/android-args.txt"
 row "Terrain run: args" "$(grep -oE 'android-args.txt: .*' "$OUT/logcat-terrain.txt" | head -1)"
 row "Terrain run: RoR error popup" "$(grep -oE '\[RoR\|ErrorPopupDialog\][^$]*' "$OUT/logcat-terrain.txt" | head -1 | cut -c1-160 || true)"
 row "Terrain run: drove with touch controls" "$([ "$DROVE" = 1 ] && echo "✅ (screen-driving.png)" || echo "–")"
+row "Terrain run: touch-control key events" "$(grep -c 'touch control: key' "$OUT/logcat-terrain.txt") ($(grep -oE 'touch control: key 0x[0-9a-f]+ down' "$OUT/logcat-terrain.txt" | sort | uniq -c | tr -s ' ' | tr '\n' ',' | sed 's/,$//'))"
+row "Terrain run: max vehicle speed logged" "$(grep -oE 'driving: speed [0-9.]+ m/s' "$OUT/logcat-terrain.txt" | awk '{ if ($3 > m) m = $3 } END { printf "%s m/s", (m == "" ? "none" : m) }')"
 row "Terrain run: result after ${ELAPSED2}s" "$RESULT2"
 row "Terrain run: screenshot" "$(du -h "$OUT/screen-terrain.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
 echo "================ terrain run: terrain/actor log lines ================"
 grep -iE 'terrain|terrn|actor|spawn|ErrorPopupDialog|Exception' "$OUT/logcat-terrain.txt" | grep -E ' (OGRE|RigsOfRods) ' | tail -60
+echo "================ terrain run: driving (touch keys, speed) ================"
+grep -E 'touch control: key|driving: speed' "$OUT/logcat-terrain.txt" | sed -E 's/^.*(touch control|driving)/\1/' | head -40
 echo "================ terrain run: shader preprocessor / compiler messages ================"
 # OGRE's GLSL preprocessor reports "line N: <error>"; compiler logs follow "compile log" / "error:".
 grep -E ' OGRE    : (line [0-9]+:|.*([Cc]ompile log|GLSL|ERROR:|error:))' "$OUT/logcat-terrain.txt" | sort | uniq -c | sort -rn | head -30

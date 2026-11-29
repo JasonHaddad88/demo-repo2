@@ -443,3 +443,10 @@ with the player in it (`-truck 95bbUID-agoras.truck -enter`) and ran the full 18
 no error popup.
 Next run: the terrain phase also drives — once the bus has spawned, `adb shell input swipe` holds the
 on-screen GAS button 8 s, then GAS + steer left 4 s (TouchControls layout), and screenshots it.
+
+### ✅ Run 44: driving with the touch controls doesn't crash
+Terrain phase on the x86_64 APK: bus spawned, the test held GAS 8 s then GAS + steer left 4 s via
+`adb shell input swipe` on the on-screen buttons; RoR ran the full 180 s, no crash, no error popup.
+Not yet proven: that the touches reached the buttons and the bus moved. Run 45 adds evidence:
+the glue logs every touch-control key event, and RoR patch 0013 logs the player vehicle's speed
+every 3 s while driving; the emulator test reports the key events and the max speed.

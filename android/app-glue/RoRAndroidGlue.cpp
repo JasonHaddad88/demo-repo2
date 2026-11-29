@@ -106,6 +106,7 @@ void UpdateScreenSize()
 
 // On-screen driving controls: their keys go to the OIS shim like a hardware keyboard's.
 RoRAndroid::TouchControls g_touch_controls([](int key, bool down) {
+    ROR_LOGI("touch control: key 0x%02x %s", key, down ? "down" : "up");
     OIS::Android::injectKey((OIS::KeyCode)key, down);
 });
 
