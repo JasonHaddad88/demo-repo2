@@ -27,6 +27,27 @@ echo "zziplib: $ZZLIB"; echo "freetype: $FTLIB"
 APK=ogre-src/OgreMain/src/Android/OgreAPKZipArchive.cpp
 grep -q '"OgreZip.h"' "$APK" || sed -i 's|#include "OgreStableHeaders.h"|#include "OgreStableHeaders.h"\n#include "OgreZip.h"|' "$APK"
 
+# OGRE 1.11.6 bug (Android only): Root() creates its own LogManager only if none exists, keeping it in
+# mLogManager, but then always calls mLogManager->getDefaultLog() to attach the logcat listener. Rigs of
+# Rods creates its LogManager first, so mLogManager is null and Root() crashes (SIGSEGV at 0x18).
+# Use the LogManager singleton instead, whoever created it.
+python3 - ogre-src/OgreMain/src/OgreRoot.cpp <<'PY'
+import sys
+p = sys.argv[1]; s = open(p).read()
+fixes = [
+    ("        mLogManager->getDefaultLog()->addListener(mAndroidLogger.get());",
+     "        LogManager::getSingleton().getDefaultLog()->addListener(mAndroidLogger.get());"),
+    ("        mLogManager->getDefaultLog()->removeListener(mAndroidLogger.get());",
+     "        if (LogManager* lm = LogManager::getSingletonPtr()) lm->getDefaultLog()->removeListener(mAndroidLogger.get());"),
+]
+for old, new in fixes:
+    if new in s: continue
+    assert s.count(old) == 1, old
+    s = s.replace(old, new)
+open(p, "w").write(s)
+print("patched OgreRoot.cpp (Android LogManager listener)")
+PY
+
 cmake -S ogre-src -B ogre-build -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
   -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-${ANDROID_API:-29} -DANDROID_STL=c++_shared \

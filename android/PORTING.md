@@ -237,6 +237,13 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      the backtrace has no symbols. `0008-android-startup-breadcrumbs.patch` logs a logcat checkpoint
      (`startup: <step>`) before each of 21 startup steps in RoR's `main()`. The emulator job shows
      the last checkpoint and, via `adb root`, the full tombstone.
+   - **Emulator run 26 (checkpoints):** RoR now gets through cvars, program paths, logging, `RoR.cfg`
+     and the resources dir. It crashes in `SetUpRendering()` (OGRE root). Cause: an **OGRE 1.11.6
+     Android bug**. `Root()` creates its own `LogManager` only if none exists, keeping it in
+     `mLogManager`. It then always calls `mLogManager->getDefaultLog()` to attach the logcat
+     listener. RoR creates its `LogManager` first, so `mLogManager` is null, which is the SIGSEGV at
+     `0x18`. `build-ogre.sh` now patches both calls (constructor and destructor) to use the
+     `LogManager` singleton.
    - **Runs 20–22 passed:** the CI job `apk` builds `RigsOfRods-debug-apk` (about 113 MB), including
      the content-pack downloader and the "Install in Rigs Of Rods" mod importer. It has not run on a
      device or emulator yet.
