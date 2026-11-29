@@ -30,3 +30,16 @@ if(DEFINED OGRE_DEPS_DIR)
     endif()
   endforeach()
 endif()
+
+# With zip archives enabled, OgreMain (static) calls into zziplib, but OGRE's exported targets don't
+# carry it. Link the Conan-built zziplib shipped in OGRE_DEPS_DIR into every target defined from here on
+# (lld resolves static archives regardless of order).
+if(DEFINED OGRE_DEPS_DIR)
+  file(GLOB _ror_zz "${OGRE_DEPS_DIR}/zziplib/lib/libzzip*.a")
+  if(_ror_zz)
+    message(STATUS "zziplib for OGRE zip archives: ${_ror_zz}")
+    link_libraries(${_ror_zz} ZLIB::ZLIB)
+  else()
+    message(WARNING "zziplib not found under ${OGRE_DEPS_DIR}/zziplib/lib")
+  endif()
+endif()

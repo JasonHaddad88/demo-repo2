@@ -273,3 +273,8 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
 
 Phases 2–5 are the bulk of the work. They mean real engineering in a 220k-line codebase, not build
 configuration.
+
+### Run 28 → link fix
+Enabling OGRE zip archives made libRoR.so fail to link with undefined `zzip_*` symbols: OGRE's exported
+targets don't carry zziplib. `ogre-consumer.cmake` now adds the shipped Conan zziplib (+ zlib) via
+`link_libraries()` for every OGRE consumer.
