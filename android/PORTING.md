@@ -187,7 +187,17 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
        GPLv3): the DAF semi and trailers, plus the Agora and Simple2 terrains.
      - **Official content packs** (Light Vehicles, Heavy Equipment, Loads, Air & Sea, Trains,
        Terrains; about 2.9 GB, from the URLs RoR's own installer uses): the app downloads them on the
-       device. Nothing is redistributed, and the APK stays small. *(next step)*
+       device. Nothing is redistributed, and the APK stays small. `android/app-glue/ContentPacks.cpp` runs
+       on a background thread at startup:
+       - It skips installed packs and checks for 2.2× the pack size in free space.
+       - It downloads with libcurl over HTTPS, then unpacks with `MiniUnzip`: zlib-based, CRC-checked,
+         and rejecting unsafe paths.
+       - It works in a staging folder and moves each finished pack into `content/<Pack>/` in one rename,
+         where RoR's installer would put it.
+
+       New packs appear when RoR next starts. Creating `.rigsofrods/no-content-download` in the user
+       folder disables downloads, for example on mobile data. In host tests the unzip matches system
+       `unzip` byte for byte on the real Trains pack.
      - **Everything else:** RoR's in-game mod repository browser. The user folder (including `mods/`)
        is in `Android/data/local.ror.android/files/.rigsofrods/`, so downloaded `.zip` mods can be
        copied there with a file manager or over USB.

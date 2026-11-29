@@ -55,7 +55,7 @@ jobs:
           path: logs/
 
   ois-shim-tests:
-    name: Host tests (OIS shim, asset manifest)
+    name: Host tests (OIS shim, asset manifest, unzip)
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -75,6 +75,18 @@ jobs:
           git clone -q --depth 1 https://github.com/RigsOfRods/rigs-of-rods.git ror-src
           android/ci/make-asset-manifest.sh ror-src/resources "$(git -C ror-src rev-parse --short HEAD)" > ror-manifest.txt
           ./manifest_test ror-manifest.txt
+
+      - name: Content-pack unzip (fixtures + smallest official pack)
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined -Iandroid/app-glue \
+            android/app-glue/tests/unzip_test.cpp android/app-glue/MiniUnzip.cpp -lz -o unzip_test
+          python3 android/app-glue/tests/make_zip_fixtures.py fixtures
+          curl -fsSL --retry 3 -o Trains.zip \
+            https://github.com/CuriousMike56/ContentPacks/releases/download/2022.12/ContentPack_Trains.zip
+          ./unzip_test fixtures unzip-out Trains.zip
+          mkdir ref && (cd ref && unzip -q ../Trains.zip)
+          diff <(cd unzip-out/real3 && sha256sum *.zip | sort) <(cd ref && sha256sum *.zip | sort)
+          echo "extraction is byte-identical to unzip"
 
   ogre-upstream:
     name: OGRE 1.11.6 from source (GLES2)

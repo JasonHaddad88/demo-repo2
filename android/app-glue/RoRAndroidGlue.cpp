@@ -1,6 +1,7 @@
 // Android NativeActivity glue for Rigs of Rods: see RoRAndroidGlue.h.
 #include "RoRAndroidGlue.h"
 #include "AssetManifest.h"
+#include "ContentPacks.h"
 
 #include <OISAndroid.h>
 
@@ -302,6 +303,9 @@ void android_main(android_app* app)
     // progress screen can come later).
     mkdir(game_dir.c_str(), 0700);
     ExtractGameFiles(app->activity->assetManager, game_dir);
+    // Official vehicle/terrain packs: fetched in the background from RoR's own download URLs
+    // (needs cacert.pem from the game files above). Installed packs appear on the next start.
+    RoRAndroid::StartContentPackDownloads(game_dir, user_home);
 
     // One virtual gamepad so RoR's input maps can bind controller axes and buttons.
     g_gamepad = OIS::Android::addGamepad("Android gamepad", 6, 15);
