@@ -356,3 +356,13 @@ crash, RoR ran the full 300 s.
   has an actor, else on foot; otherwise hidden) and draws the buttons on ImGui's foreground draw list.
 - `android/resources/skeleton/config/Android_gamepad.map` (staged into skeleton.zip): bindings for the
   port's virtual gamepad, so physical controllers work (RoR looked for `Android_gamepad.map`).
+
+### Run 35 ✅ (controls build, gamepad map loads) → overlay fonts + compositor quads (run 36)
+Run 35: everything green; `Android_gamepad.map` is no longer reported missing.
+- `fix-fontdefs.py` (staging, in place on the RoR checkout): OGRE 1.11 rejects RoR's legacy OgreCore
+  fontdefs — adds the `font` keyword before each definition and writes single-character glyph names as
+  `u<codepoint>` (literal `"`, `{`, `}` glyphs broke the 1.11 lexer). Checked: idempotent, braces
+  balance, every glyph converted; already-valid fontdefs untouched.
+- OgreCore.zip gets OGRE 1.11.6's `StdQuad_Tex{2,2a,3,4}_vp.glsles` (MIT; declared by RoR's
+  StdQuad_vp.program for GLSL ES but not shipped; same `worldViewProj` uniform). The APK job's sparse
+  OGRE fetch now includes them.
