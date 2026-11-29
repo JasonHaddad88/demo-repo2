@@ -450,3 +450,10 @@ Terrain phase on the x86_64 APK: bus spawned, the test held GAS 8 s then GAS + s
 Not yet proven: that the touches reached the buttons and the bus moved. Run 45 adds evidence:
 the glue logs every touch-control key event, and RoR patch 0013 logs the player vehicle's speed
 every 3 s while driving; the emulator test reports the key events and the max speed.
+
+### Run 45: the drive touches didn't reach the controls
+Terrain run with the bus: 0 touch-control key events and no "driving: speed" lines (logged only in
+driving mode), so the controls were never in driving mode, or the touches missed them. RoR sets
+sim_state RUNNING after terrain load, so the mode condition should hold. Run 46 adds diagnostics:
+the glue logs every touch-controls mode change and every new finger (normalized position, screen
+size, whether a control took it); the emulator test prints them.

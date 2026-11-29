@@ -134,7 +134,7 @@ row "Terrain run: screenshot" "$(du -h "$OUT/screen-terrain.png" 2>/dev/null | c
 echo "================ terrain run: terrain/actor log lines ================"
 grep -iE 'terrain|terrn|actor|spawn|ErrorPopupDialog|Exception' "$OUT/logcat-terrain.txt" | grep -E ' (OGRE|RigsOfRods) ' | tail -60
 echo "================ terrain run: driving (touch keys, speed) ================"
-grep -E 'touch control: key|driving: speed' "$OUT/logcat-terrain.txt" | sed -E 's/^.*(touch control|driving)/\1/' | head -40
+grep -E 'touch control: key|touch controls: mode|touch: finger|driving: speed' "$OUT/logcat-terrain.txt" | sed -E 's/^.*(touch control|driving)/\1/' | head -40
 echo "================ terrain run: shader preprocessor / compiler messages ================"
 # OGRE's GLSL preprocessor reports "line N: <error>"; compiler logs follow "compile log" / "error:".
 grep -E ' OGRE    : (line [0-9]+:|.*([Cc]ompile log|GLSL|ERROR:|error:))' "$OUT/logcat-terrain.txt" | sort | uniq -c | sort -rn | head -30

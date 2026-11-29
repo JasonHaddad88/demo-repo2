@@ -215,7 +215,10 @@ int32_t OnPointerMotion(AInputEvent* ev)
     case AMOTION_EVENT_ACTION_DOWN:
     case AMOTION_EVENT_ACTION_POINTER_DOWN: {
         const int id = AMotionEvent_getPointerId(ev, index);
-        if (g_touch_controls.PointerDown(id, nx(index), ny(index))) break;
+        const bool on_control = g_touch_controls.PointerDown(id, nx(index), ny(index));
+        ROR_LOGI("touch: finger %d down at (%.3f, %.3f) of %dx%d -> %s", id, nx(index), ny(index),
+                 g_screen_w, g_screen_h, on_control ? "on-screen control" : "mouse");
+        if (on_control) break;
         if (g_mouse_pointer < 0) {
             g_mouse_pointer = id;
             move_cursor(index);
@@ -400,6 +403,8 @@ extern "C" void RoRAndroid_SetTextInputActive(int active)
 
 extern "C" void RoRAndroid_SetTouchControlsMode(int mode)
 {
+    if (mode != g_touch_controls.GetMode())
+        ROR_LOGI("touch controls: mode %d -> %d (0 hidden, 1 on foot, 2 driving)", g_touch_controls.GetMode(), mode);
     g_touch_controls.SetMode(mode);
 }
 
