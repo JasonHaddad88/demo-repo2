@@ -1,5 +1,5 @@
 diff --git a/source/main/CMakeLists.txt b/source/main/CMakeLists.txt
-index 8ab7de9..6319bdc 100644
+index 8ab7de9..bc843b9 100644
 --- a/source/main/CMakeLists.txt
 +++ b/source/main/CMakeLists.txt
 @@ -377,10 +377,12 @@ endif ()
@@ -19,13 +19,14 @@ index 8ab7de9..6319bdc 100644
  
  if (ROR_FEAT_TIMING)
      target_compile_definitions(${BINNAME} PRIVATE FEAT_TIMING)
-@@ -468,6 +470,9 @@ target_include_directories(${BINNAME} PRIVATE
+@@ -468,6 +470,10 @@ target_include_directories(${BINNAME} PRIVATE
  
  if (WIN32)
      set(OS_LIBS "Ws2_32")
 +elseif (ANDROID)
 +    # No X11 on Android, and librt is part of bionic libc. android/log: native window, assets, logcat.
-+    set(OS_LIBS ${CMAKE_DL_LIBS} android log)   # a list: each entry becomes its own link item
++    # EGL/GLES: OGRE's statically linked GLES2 render system.
++    set(OS_LIBS ${CMAKE_DL_LIBS} android log EGL GLESv2 GLESv3)   # a list: each entry is its own link item
  else ()
      #  include_directories(${GTK_INCLUDE_DIRS})
      set(OS_LIBS "X11 -l${CMAKE_DL_LIBS} -lrt")
