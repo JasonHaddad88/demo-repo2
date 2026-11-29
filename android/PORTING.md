@@ -149,6 +149,9 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
      - **Known gap:** recreating the GL surface after the app is backgrounded needs testing on a device.
      - **Run 14:** once `StaticPluginLoader` linked OGRE's GLES2 render system in, the link needed
        Android's `EGL`, `GLESv2` and `GLESv3`. They are now part of patch 0003.
+     - **Run 15:** `libRoR.so` **links** (0 failed of about 279 steps). The export check reported a false
+       failure, caused by `pipefail` combined with `nm | grep -q` (SIGPIPE). It now greps a captured
+       copy of the symbol list.
    - **Decisions needed from the project owner before packaging:**
      - app name and application ID
      - minimum Android version (the native builds currently target API 26, Android 8.0)

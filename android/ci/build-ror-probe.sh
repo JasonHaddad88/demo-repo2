@@ -95,8 +95,11 @@ if [ $BUILD -eq 0 ]; then
   if [ -z "$SO" ]; then
     echo "### ❌ build succeeded but no libRoR.so was produced" | tee -a "$SUMMARY"; exit 1
   fi
+  # Capture first: with pipefail, 'nm | grep -q' fails spuriously when grep exits early (SIGPIPE).
+  EXPORTS="$("$NM" -D --defined-only "$SO")"
+  echo "$EXPORTS" | grep -E ' (ANativeActivity_onCreate|android_main|main)$' || true
   for sym in ANativeActivity_onCreate android_main main; do
-    if ! "$NM" -D --defined-only "$SO" | grep -qE " T $sym\$"; then
+    if ! grep -qE " T $sym\$" <<< "$EXPORTS"; then
       echo "### ❌ libRoR.so does not export $sym" | tee -a "$SUMMARY"; exit 1
     fi
   done
