@@ -315,3 +315,13 @@ function and most RoR materials are fixed-function (desktop GL still has it; RoR
 - Staging adds OGRE 1.11.6's `Samples/Media/RTShaderLib/GLSL/*.glsl` (the GLSL ES writer reads the
   `.glsl` library too) to rtshader.zip; the APK job fetches just that folder (sparse, ~0.7 MB).
 Also seen: `Android_gamepad.map` not found (RoR looks for `<device name>.map`; harmless, input.map loads).
+
+### ✅ Run 32: Rigs of Rods reaches its main loop on Android (emulator)
+With the RTShader System, startup completes all 21 checkpoints (`startup: main loop`), RoR builds its
+mod cache (mods.cache written) and runs for the full 5-minute test with no crash, no error popup and
+no `RoR main() returned`. APK: artifact `RigsOfRods-debug-apk` of the run. Not yet verified: what the
+screen shows (the screenshot is in the `emulator-boot` artifact; artifacts can't be downloaded from
+the agent sandbox).
+
+Next: Android soft keyboard (text entry in RoR's ImGui/MyGUI fields, e.g. repository search), then
+on-screen driving controls, fontdef/StdQuad fixes, shader ports (SHADERS.md), real-device test.
