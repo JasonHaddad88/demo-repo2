@@ -98,9 +98,22 @@ adb shell am force-stop "$PKG"
 adb shell "echo '$TERRAIN_ARGS' > /data/data/$PKG/files/android-args.txt && chmod 644 /data/data/$PKG/files/android-args.txt"
 adb logcat -c
 adb shell am start -W -n "$PKG/.RoRActivity" > "$OUT/start-terrain.txt" 2>&1
-START=$(date +%s); RESULT2="still running after ${TERRAIN_SECS}s"
+START=$(date +%s); RESULT2="still running after ${TERRAIN_SECS}s"; DROVE=0
+# Screen in landscape (wm size reports the portrait size); on-screen control centers from
+# TouchControls.cpp: GAS (0.915, 0.77), steer left (0.08, 0.81).
+SIZE="$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1)"; LW="${SIZE#*x}"; LH="${SIZE%x*}"
+px() { awk -v f="$1" -v n="$2" 'BEGIN { printf "%d", f * n }'; }
 while [ $(( $(date +%s) - START )) -lt "$TERRAIN_SECS" ]; do
   sleep 10
+  # Drive: once the vehicle has spawned, hold GAS, then GAS + steer left, through the touch controls.
+  if [ "$DROVE" = 0 ] && adb logcat -d | grep -q 'Spawning vehicle' && [ $(( $(date +%s) - START )) -ge 60 ]; then
+    DROVE=1
+    adb shell input swipe "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" 8000
+    adb shell input swipe "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" 4000 &
+    adb shell input swipe "$(px 0.08 "$LW")" "$(px 0.81 "$LH")" "$(px 0.08 "$LW")" "$(px 0.81 "$LH")" 4000; wait
+    adb exec-out screencap -p > "$OUT/screen-driving.png" 2>/dev/null || true
+    echo "drove (GAS 8 s, GAS + left 4 s) at $(( $(date +%s) - START ))s, screen ${LW}x${LH}"
+  fi
   if adb logcat -d | grep -qE 'Fatal signal|FATAL EXCEPTION|Abort message'; then RESULT2="crashed"; break; fi
   if [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then RESULT2="process exited"; break; fi
   if adb logcat -d -s RigsOfRods | grep -q 'RoR main() returned'; then RESULT2="RoR exited early"; break; fi
@@ -113,6 +126,7 @@ adb shell rm -f "/data/data/$PKG/files/android-args.txt"
 
 row "Terrain run: args" "$(grep -oE 'android-args.txt: .*' "$OUT/logcat-terrain.txt" | head -1)"
 row "Terrain run: RoR error popup" "$(grep -oE '\[RoR\|ErrorPopupDialog\][^$]*' "$OUT/logcat-terrain.txt" | head -1 | cut -c1-160 || true)"
+row "Terrain run: drove with touch controls" "$([ "$DROVE" = 1 ] && echo "✅ (screen-driving.png)" || echo "–")"
 row "Terrain run: result after ${ELAPSED2}s" "$RESULT2"
 row "Terrain run: screenshot" "$(du -h "$OUT/screen-terrain.png" 2>/dev/null | cut -f1) (artifact emulator-boot)"
 echo "================ terrain run: terrain/actor log lines ================"

@@ -435,3 +435,11 @@ To test driving in CI, the whole stack is now also built for x86_64 so the emula
   block the arm64 build. The phone APK keeps its artifact name `RigsOfRods-debug-apk`; the emulator
   uses `RigsOfRods-debug-apk-x86_64` and then drives the Agora bus in simple2 (falls back to the
   arm64 APK on foot if x86_64 failed).
+
+### ✅ Run 43: x86_64 stack builds; a vehicle runs in the emulator
+All 19 jobs green on the first ABI-matrix run (arm64 + x86_64 OGRE, MyGUI, Caelum, RoR, APK). The
+emulator used the x86_64 APK (native, no ARM translation): RoR loaded simple2, spawned the Agora bus
+with the player in it (`-truck 95bbUID-agoras.truck -enter`) and ran the full 180 s with no crash and
+no error popup.
+Next run: the terrain phase also drives — once the bus has spawned, `adb shell input swipe` holds the
+on-screen GAS button 8 s, then GAS + steer left 4 s (TouchControls layout), and screenshots it.
