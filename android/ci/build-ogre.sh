@@ -62,6 +62,15 @@ if [ $STATUS -ne 0 ]; then
   exit $STATUS
 fi
 cmake --install ogre-build
+# Static OgreMain calls the NDK's cpufeatures helpers (android_getCpuFamily/Features) to detect CPU
+# features. The NDK ships them only as source; build them here so anything linking OGRE gets them.
+CPUF="$NDK/sources/android/cpufeatures"
+[ -f "$CPUF/cpu-features.c" ] || { echo "=== NDK cpufeatures source missing at $CPUF ==="; exit 1; }
+TC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+"$TC/clang" --target=aarch64-linux-android${ANDROID_API:-26} -O2 -fPIC -I"$CPUF" -c "$CPUF/cpu-features.c" -o cpu-features.o
+"$TC/llvm-ar" rcs "$PREFIX/lib/libcpufeatures.a" cpu-features.o
+echo "built $PREFIX/lib/libcpufeatures.a"
+
 # Ship the Conan-built zziplib/freetype with OGRE: later builds (MyGUI, RoR) need them too.
 cp -r "$DEPS/direct_deploy" "$PREFIX/deps"
 # OgreTargets*.cmake records their absolute build-machine paths; make them relative to the install

@@ -49,6 +49,7 @@ cmake -S ror-src -B ror-build -G Ninja \
   -DMyGUI_INCLUDE_DIR="$MYGUI_INC" -DMyGUI_MyGUIEngine_LIBRARY_REL="$MYGUI_ENGINE" -DMyGUI_OgrePlatform_LIBRARY_REL="$MYGUI_OGRE" \
   -DCaelum_INCLUDE_DIR="$CAELUM_INC" -DCaelum_LIBRARY="$CAELUM_LIB" \
   -DOIS_SHIM_PREFIX="$PWD/ois-android" \
+  -DCMAKE_CXX_STANDARD_LIBRARIES="$OGRE/lib/libcpufeatures.a" \
   -DROR_USE_PCH=ON -DROR_CREATE_CONTENT_FOLDER=OFF -DROR_BUILD_DOC_DOXYGEN=OFF \
   > ror-configure.log 2>&1
 CONF=$?

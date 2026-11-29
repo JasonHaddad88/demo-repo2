@@ -108,6 +108,12 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    `android/ci/cmake/ogre-consumer.cmake` now finds such helpers inside our OGRE install and defines
    global imported targets with those names. OGRE's lib dirs are also kept as a fallback search path.
 
+   **Sixth probe (run 11):** `OgreGLSupportStatic` resolved. The link is down to **two undefined
+   symbols**, `android_getCpuFamily` and `android_getCpuFeatures`. Static OgreMain uses the NDK's
+   `cpufeatures` helper, which the NDK ships only as source. `build-ogre.sh` now compiles it into
+   `lib/libcpufeatures.a` in the OGRE artifact, and the probe appends it to the link line
+   (`CMAKE_CXX_STANDARD_LIBRARIES`).
+
    Next: the link step. RoR builds a desktop executable; on Android it has to become the shared library
    that a NativeActivity loads. That work overlaps with milestone 3.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.
