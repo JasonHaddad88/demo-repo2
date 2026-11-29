@@ -102,6 +102,12 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
    files named `android` and `log`. It is now a CMake list. The probe also reports undefined symbols
    grouped by namespace, for the link errors that come next.
 
+   **Fifth probe (run 10): the link step runs.** It stopped at `unable to find library
+   -lOgreGLSupportStatic`. OGRE's GLES2 render system depends on an internal static helper library
+   that OGRE's exported CMake targets name only by bare name, so the linker searched its default paths.
+   `android/ci/cmake/ogre-consumer.cmake` now finds such helpers inside our OGRE install and defines
+   global imported targets with those names. OGRE's lib dirs are also kept as a fallback search path.
+
    Next: the link step. RoR builds a desktop executable; on Android it has to become the shared library
    that a NativeActivity loads. That work overlaps with milestone 3.
 3. **Boots to the menu** in a NativeActivity APK on the GLES2 render system with placeholder shaders.

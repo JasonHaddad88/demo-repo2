@@ -53,7 +53,8 @@ cmake -S ror-src -B ror-build -G Ninja \
   > ror-configure.log 2>&1
 CONF=$?
 echo "=== RoR configure (exit $CONF): dependency summary ==="
-grep -nE 'ROR_USE_|Could NOT find|CMake Error|CMake Warning' ror-configure.log | head -40
+grep -nE 'ROR_USE_|Could NOT find|CMake Error|CMake Warning|OGRE helper library' ror-configure.log | head -40
+echo "=== OGRE static libraries in the artifact ==="; find "$OGRE/lib" -name '*.a' | sed "s|$OGRE/||" | sort
 if [ $CONF -ne 0 ]; then
   { echo "### ❌ RoR configure failed"; echo '```'; grep -nE -A8 'CMake Error' ror-configure.log | head -60; echo '```'; } | tee -a "$SUMMARY"
   exit 1
