@@ -23,6 +23,13 @@ AConfiguration* RoRAndroid_GetConfiguration(void);
 /// blocks until it returns. Returns non-zero when the app is being destroyed and RoR should shut down.
 int RoRAndroid_PumpEvents(void);
 
+/// Android destroys the native window when the app goes to the background and creates a new one when
+/// it returns. RoR registers these once its render window exists so OGRE can release and recreate its
+/// EGL surface (Ogre::RenderWindow::_notifySurfaceDestroyed / _notifySurfaceCreated).
+typedef void (*RoRAndroid_SurfaceLostFn)(void);
+typedef void (*RoRAndroid_SurfaceRestoredFn)(ANativeWindow* window, AConfiguration* config);
+void RoRAndroid_SetSurfaceCallbacks(RoRAndroid_SurfaceLostFn lost, RoRAndroid_SurfaceRestoredFn restored);
+
 #ifdef __cplusplus
 }
 #endif

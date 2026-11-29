@@ -28,6 +28,8 @@ android_app* g_app = nullptr;
 bool g_has_window = false;
 bool g_quit = false;
 int g_gamepad = -1;
+RoRAndroid_SurfaceLostFn g_on_surface_lost = nullptr;
+RoRAndroid_SurfaceRestoredFn g_on_surface_restored = nullptr;
 
 void UpdateScreenSize()
 {
@@ -41,11 +43,15 @@ void OnAppCmd(android_app* app, int32_t cmd)
     case APP_CMD_INIT_WINDOW:
         g_has_window = app->window != nullptr;
         UpdateScreenSize();
+        // The first window arrives before RoR starts (no callbacks yet); later ones follow a
+        // background/foreground cycle and need OGRE's surface recreated.
+        if (g_has_window && g_on_surface_restored) g_on_surface_restored(app->window, app->config);
         ROR_LOGI("window ready");
         break;
     case APP_CMD_TERM_WINDOW:
-        // TODO(milestone 3): OGRE's EGL surface must be released here and recreated on the next
-        // APP_CMD_INIT_WINDOW; until then RoR simply waits in RoRAndroid_PumpEvents().
+        // Release OGRE's EGL surface while the window is still valid; RoR then waits in
+        // RoRAndroid_PumpEvents() until the next APP_CMD_INIT_WINDOW.
+        if (g_on_surface_lost) g_on_surface_lost();
         g_has_window = false;
         ROR_LOGI("window lost");
         break;
@@ -258,6 +264,12 @@ void ExtractGameFiles(AAssetManager* mgr, const std::string& game_dir)
 extern "C" ANativeWindow* RoRAndroid_GetNativeWindow(void) { return g_app ? g_app->window : nullptr; }
 
 extern "C" AConfiguration* RoRAndroid_GetConfiguration(void) { return g_app ? g_app->config : nullptr; }
+
+extern "C" void RoRAndroid_SetSurfaceCallbacks(RoRAndroid_SurfaceLostFn lost, RoRAndroid_SurfaceRestoredFn restored)
+{
+    g_on_surface_lost = lost;
+    g_on_surface_restored = restored;
+}
 
 extern "C" int RoRAndroid_PumpEvents(void)
 {

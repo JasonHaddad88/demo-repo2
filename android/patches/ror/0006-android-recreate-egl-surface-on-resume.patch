@@ -1,0 +1,18 @@
+diff --git a/source/main/AppContext.cpp b/source/main/AppContext.cpp
+index 9fc2248..00b2bc4 100644
+--- a/source/main/AppContext.cpp
++++ b/source/main/AppContext.cpp
+@@ -398,6 +398,13 @@ bool AppContext::SetUpRendering()
+ 
+     this->SetRenderWindowIcon(m_render_window);
+     m_render_window->setActive(true);
++#if OGRE_PLATFORM == OGRE_PLATFORM_ANDROID
++    // Android destroys the window when the app goes to the background and gives a new one when it
++    // returns: release and recreate OGRE's EGL surface with it (as OGRE's own Android sample does).
++    RoRAndroid_SetSurfaceCallbacks(
++        []() { if (Ogre::RenderWindow* rw = App::GetAppContext()->GetRenderWindow()) rw->_notifySurfaceDestroyed(); },
++        [](ANativeWindow* w, AConfiguration* c) { if (Ogre::RenderWindow* rw = App::GetAppContext()->GetRenderWindow()) rw->_notifySurfaceCreated(w, c); });
++#endif
+ 
+     // Create viewport (without camera)
+     m_viewport = m_render_window->addViewport(/*camera=*/nullptr);

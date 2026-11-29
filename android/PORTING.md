@@ -146,11 +146,16 @@ Measured on upstream `master` (Nov 2026): about 515 source files, about 220k lin
        NativeActivity window (`externalWindowHandle` / `androidConfig`).
      - **CI check:** the build verifies that `libRoR.so` exports `ANativeActivity_onCreate`,
        `android_main` and `main`, and uploads a stripped copy.
-     - **Known gap:** recreating the GL surface after the app is backgrounded needs testing on a device.
+     - **Background and resume:** `0006-android-recreate-egl-surface-on-resume.patch` registers glue
+       callbacks that call OGRE's public `RenderWindow::_notifySurfaceDestroyed()` on
+       `APP_CMD_TERM_WINDOW` and `_notifySurfaceCreated(window, config)` on the next
+       `APP_CMD_INIT_WINDOW`. These are the same calls OGRE 1.11's own Android sample browser makes.
+       This still needs testing on a device.
      - **Run 14:** once `StaticPluginLoader` linked OGRE's GLES2 render system in, the link needed
        Android's `EGL`, `GLESv2` and `GLESv3`. They are now part of patch 0003.
      - **Run 17:** the glue with game-file extraction compiles for Android, and the manifest host tests
        pass in CI.
+     - **Run 18:** patch 0005 builds.
      - **Cg-free defaults:** `0005-android-cg-free-default-graphics.patch` makes Android's default
        graphics settings avoid Cg: no shadows, Sandstorm sky, no vegetation, basic water. Desktop
        defaults are unchanged, and players can still change the settings.
