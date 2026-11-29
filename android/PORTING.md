@@ -457,3 +457,12 @@ driving mode), so the controls were never in driving mode, or the touches missed
 sim_state RUNNING after terrain load, so the mode condition should hold. Run 46 adds diagnostics:
 the glue logs every touch-controls mode change and every new finger (normalized position, screen
 size, whether a control took it); the emulator test prints them.
+
+### Run 46: phase-1 taps arrive, phase-2 (terrain) touches don't reach the app at all
+Main-menu taps are logged correctly ("touch: finger 0 down at (0.500, 0.500) of 640x320 -> mouse"),
+so coordinates and input routing work. In the terrain run there is no finger-down log and no
+touch-controls mode change: the touches never reached the app's input queue. Suspects: an Android
+"app isn't responding" dialog (RoR's thread doesn't read input during the long terrain load) or the
+soft keyboard (an ImGui text field focused → WantTextInput → controls hidden, keyboard covers the
+buttons). Run 47 records `dumpsys window` focus / `dumpsys input_method` at drive time and prints
+ANR / InputDispatcher / IME lines from the terrain run.

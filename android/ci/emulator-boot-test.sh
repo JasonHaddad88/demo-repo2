@@ -108,6 +108,9 @@ while [ $(( $(date +%s) - START )) -lt "$TERRAIN_SECS" ]; do
   # Drive: once the vehicle has spawned, hold GAS, then GAS + steer left, through the touch controls.
   if [ "$DROVE" = 0 ] && adb logcat -d | grep -q 'Spawning vehicle' && [ $(( $(date +%s) - START )) -ge 60 ]; then
     DROVE=1
+    # What is in front right now (the game, an ANR dialog, the soft keyboard)?
+    { echo "--- before driving"; adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' ;
+      adb shell dumpsys input_method | grep -E 'mInputShown|mShowRequested|mServedView' ; } > "$OUT/focus-before-drive.txt" 2>&1
     adb shell input swipe "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" 8000
     adb shell input swipe "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" "$(px 0.915 "$LW")" "$(px 0.77 "$LH")" 4000 &
     adb shell input swipe "$(px 0.08 "$LW")" "$(px 0.81 "$LH")" "$(px 0.08 "$LW")" "$(px 0.81 "$LH")" 4000; wait
@@ -135,6 +138,10 @@ echo "================ terrain run: terrain/actor log lines ================"
 grep -iE 'terrain|terrn|actor|spawn|ErrorPopupDialog|Exception' "$OUT/logcat-terrain.txt" | grep -E ' (OGRE|RigsOfRods) ' | tail -60
 echo "================ terrain run: driving (touch keys, speed) ================"
 grep -E 'touch control: key|touch controls: mode|touch: finger|driving: speed' "$OUT/logcat-terrain.txt" | sed -E 's/^.*(touch control|driving)/\1/' | head -40
+echo "================ terrain run: window focus / keyboard at drive time ================"
+cat "$OUT/focus-before-drive.txt" 2>/dev/null | tr -d '\r' | cut -c1-200
+echo "--- ANR / input dispatch / keyboard lines"
+grep -E 'ANR|not responding|InputDispatcher|AndroidIME|onActivate|soft keyboard|showSoftInput|Input channel' "$OUT/logcat-terrain.txt" | cut -c1-220 | tail -25
 echo "================ terrain run: shader preprocessor / compiler messages ================"
 # OGRE's GLSL preprocessor reports "line N: <error>"; compiler logs follow "compile log" / "error:".
 grep -E ' OGRE    : (line [0-9]+:|.*([Cc]ompile log|GLSL|ERROR:|error:))' "$OUT/logcat-terrain.txt" | sort | uniq -c | sort -rn | head -30
