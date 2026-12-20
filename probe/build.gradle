@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ca.civic.headunitprobe'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ca.civic.headunitprobe'
+        // The 2016-2020 Civic Display Audio runs an old Android build (4.x),
+        // so stay compatible all the way down and use no support libraries.
+        minSdk 16
+        // Targeting API 22 means storage permission is granted at install time
+        // even if the head unit runs Android 6+, so the probe never has to prompt.
+        //noinspection ExpiredTargetSdkVersion
+        targetSdk 22
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Personal sideload build: sign with the local debug key so it installs without extra setup.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
