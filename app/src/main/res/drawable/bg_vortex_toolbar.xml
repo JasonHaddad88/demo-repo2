@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Event-horizon gradient: void -> violet -> cyan glow -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="0"
+        android:startColor="@color/vortex_void"
+        android:centerColor="@color/vortex_indigo"
+        android:endColor="#5B2BE0"
+        android:type="linear" />
+</shape>

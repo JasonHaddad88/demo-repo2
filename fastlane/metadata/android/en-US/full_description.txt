@@ -1,0 +1,14 @@
+<p>Vortex Notepad is a free and open-source text and source-code editor for Android, inspired by the classic Notepad++ workflow and dressed in the swirling <b>Vortex</b> theme.</p>
+<ul>
+<li>Tabbed editing with session restore: unsaved and untitled tabs survive restarts</li>
+<li>Syntax highlighting for 20+ languages (C, C++, C#, Java, Kotlin, JavaScript, TypeScript, Python, Go, Rust, Shell, Batch, SQL, JSON, YAML, XML, HTML, CSS, Markdown, INI, Lua)</li>
+<li>Line numbers, current-line highlight, word wrap, pinch-to-zoom</li>
+<li>Find / Replace with match case, whole word and regular expressions</li>
+<li>Encoding detection and conversion (UTF-8, UTF-8 BOM, UTF-16 LE/BE, ANSI, ISO-8859-1)</li>
+<li>EOL conversion: Windows (CRLF), Unix (LF), classic Mac (CR)</li>
+<li>Coding key bar with Tab, brackets and symbols; auto-indent</li>
+<li>Notepad++-style hardware keyboard shortcuts</li>
+<li>Deep Vortex (dark) and Event Horizon (light) themes</li>
+<li>No ads, no tracking, no network permission</li>
+</ul>
+<p>Vortex Notepad is an independent project and is not affiliated with or endorsed by the Notepad++ project.</p>

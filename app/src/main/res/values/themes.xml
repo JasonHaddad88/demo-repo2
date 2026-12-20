@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Vortex" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/v_primary</item>
+        <item name="colorOnPrimary">@color/v_on_primary</item>
+        <item name="colorPrimaryContainer">@color/v_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/v_on_primary_container</item>
+        <item name="colorSecondary">@color/v_secondary</item>
+        <item name="colorOnSecondary">@color/v_on_secondary</item>
+        <item name="colorSecondaryContainer">@color/v_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/v_on_secondary_container</item>
+        <item name="colorTertiary">@color/v_tertiary</item>
+        <item name="android:colorBackground">@color/v_background</item>
+        <item name="colorOnBackground">@color/v_on_background</item>
+        <item name="colorSurface">@color/v_surface</item>
+        <item name="colorOnSurface">@color/v_on_surface</item>
+        <item name="colorSurfaceVariant">@color/v_surface_variant</item>
+        <item name="colorOnSurfaceVariant">@color/v_on_surface_variant</item>
+        <item name="colorOutline">@color/v_outline</item>
+        <item name="android:statusBarColor">@color/vortex_void</item>
+        <item name="android:navigationBarColor">@color/v_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:textColorHighlight">@color/ed_selection</item>
+        <item name="toolbarStyle">@style/Widget.Vortex.Toolbar</item>
+    </style>
+
+    <style name="Widget.Vortex.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="titleTextColor">#FFFFFF</item>
+        <item name="subtitleTextColor">#B8F7FF</item>
+    </style>
+
+    <style name="ThemeOverlay.Vortex.Toolbar" parent="ThemeOverlay.Material3.Dark.ActionBar">
+        <item name="colorControlNormal">#FFFFFF</item>
+        <item name="android:textColorPrimary">#FFFFFF</item>
+    </style>
+
+    <style name="TextAppearance.Vortex.Title" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">19sp</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TextAppearance.Vortex.Tab" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textAllCaps">false</item>
+    </style>
+</resources>

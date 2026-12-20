@@ -1,0 +1,1 @@
+Free & open-source tabbed code editor with syntax highlighting, inspired by Notepad++

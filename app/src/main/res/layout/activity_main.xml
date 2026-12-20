@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/ed_background"
+    android:orientation="vertical"
+    tools:context=".MainActivity">
+
+    <LinearLayout
+        android:id="@+id/top_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_vortex_toolbar"
+        android:orientation="vertical">
+
+        <com.google.android.material.appbar.MaterialToolbar
+            android:id="@+id/toolbar"
+            android:layout_width="match_parent"
+            android:layout_height="?attr/actionBarSize"
+            android:background="@android:color/transparent"
+            android:theme="@style/ThemeOverlay.Vortex.Toolbar"
+            app:logo="@drawable/ic_vortex_logo"
+            app:titleMarginStart="12dp"
+            app:titleTextAppearance="@style/TextAppearance.Vortex.Title"
+            app:title="@string/app_name" />
+
+        <com.google.android.material.tabs.TabLayout
+            android:id="@+id/tabs"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:background="@android:color/transparent"
+            app:tabGravity="start"
+            app:tabIndicatorColor="@color/vortex_cyan"
+            app:tabIndicatorFullWidth="true"
+            app:tabIndicatorHeight="3dp"
+            app:tabMode="scrollable"
+            app:tabPaddingEnd="4dp"
+            app:tabPaddingStart="12dp"
+            app:tabRippleColor="#3300E5FF" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="2dp"
+        android:background="@drawable/bg_vortex_glow_line" />
+
+    <include
+        android:id="@+id/find_bar"
+        layout="@layout/find_bar"
+        android:visibility="gone" />
+
+    <org.vortexnotepad.app.editor.CodeEditText
+        android:id="@+id/editor"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/ed_background"
+        android:fontFamily="monospace"
+        android:gravity="top|start"
+        android:importantForAutofill="no"
+        android:inputType="textMultiLine|textNoSuggestions"
+        android:paddingTop="6dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="96dp"
+        android:scrollbarStyle="outsideOverlay"
+        android:scrollbars="vertical|horizontal"
+        android:textColor="@color/ed_text"
+        android:textColorHighlight="@color/ed_selection"
+        android:textCursorDrawable="@drawable/cursor_vortex"
+        android:textSize="14sp"
+        tools:text="fun main() {\n    println(&quot;Hello, Vortex&quot;)\n}" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/ed_gutter_divider" />
+
+    <HorizontalScrollView
+        android:id="@+id/key_bar_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:background="?attr/colorSurfaceVariant"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/key_bar"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp" />
+    </HorizontalScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/status_bg"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="3dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="3dp">
+
+        <TextView
+            android:id="@+id/status_left"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:textColor="@color/status_text"
+            android:textSize="11sp"
+            tools:text="Ln 5, Col 23 · 21 lines" />
+
+        <TextView
+            android:id="@+id/status_right"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="monospace"
+            android:maxLines="1"
+            android:textColor="@color/status_text"
+            android:textSize="11sp"
+            tools:text="Kotlin · UTF-8 · LF" />
+    </LinearLayout>
+</LinearLayout>
