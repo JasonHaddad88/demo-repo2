@@ -11,12 +11,11 @@ android {
         // The 2016-2020 Civic Display Audio runs an old Android build (4.x),
         // so stay compatible all the way down and use no support libraries.
         minSdk 16
-        // Targeting API 22 means storage permission is granted at install time
-        // even if the head unit runs Android 6+, so the probe never has to prompt.
-        //noinspection ExpiredTargetSdkVersion
-        targetSdk 22
-        versionCode 1
-        versionName '1.0'
+        // A modern target so Android 14+ phones accept the install too. Older head units
+        // ignore it; on Android 6-9 the app asks for storage permission at launch.
+        targetSdk 34
+        versionCode 2
+        versionName '1.1'
     }
 
     buildTypes {
