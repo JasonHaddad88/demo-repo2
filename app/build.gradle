@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.drivedeck'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'app.drivedeck'
+        // Android 4.1+, so the same APK can run on the Civic's Display Audio head unit
+        // (an old Android build) as well as a modern phone. No support libraries needed.
+        minSdk 16
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Personal sideload build: signed with the local debug key so it installs without setup.
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                systemProperty 'screenshot.dir', "${project.layout.buildDirectory.get().asFile}/screenshots"
+                maxHeapSize = '2g'
+            }
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+}

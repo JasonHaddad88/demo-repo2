@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark dial with a cyan-to-violet arc and a red needle. Rasterized to PNGs for Android < 5. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#090D12"
+        android:pathData="M24,1a23,23 0 1,1 0,46a23,23 0 1,1 0,-46z" />
+    <path
+        android:pathData="M11,33.5 A15,15 0 0,1 24,10.5"
+        android:strokeColor="#22D3F5"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M24,10.5 A15,15 0 0,1 37,33.5"
+        android:strokeColor="#8B5CFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M24,26 L32.5,16.5"
+        android:strokeColor="#FF3D5A"
+        android:strokeLineCap="round"
+        android:strokeWidth="3" />
+    <path
+        android:fillColor="#EAF2FF"
+        android:pathData="M24,23a3,3 0 1,1 0,6a3,3 0 1,1 0,-6z" />
+</vector>

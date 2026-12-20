@@ -2,6 +2,50 @@
 
 Tools for a 2020 Honda Civic 2.0 CVT (Canadian market, Display Audio / HondaLink).
 
+## DriveDeck
+
+A dark, glowing dashboard app for an Android phone, also built to run on the Civic's
+head unit if its **Install App** option accepts it (it supports Android 4.1 and later).
+
+| Head unit (800×480) | Phone |
+| --- | --- |
+| ![Drive](docs/screenshots/headunit-drive.png) | ![Drive](docs/screenshots/phone-drive.png) |
+| ![G-Force](docs/screenshots/headunit-gforce.png) | ![Engine](docs/screenshots/phone-engine.png) |
+
+**DRIVE:** animated speedometer and rev counter, plus a trip computer (distance, drive
+time, average and top speed, heading, altitude, fuel economy, coolant temperature).
+Speed comes from GPS, or from the car itself when an OBD adapter is connected.
+Long-press TRIP to reset it.
+
+**G-FORCE:** a live acceleration/braking/cornering meter with a trail and peak values,
+using the phone's motion sensor. Mount the phone firmly, stop, and tap ZERO SENSOR.
+
+**ENGINE:** live engine data (RPM, coolant and intake temperature, load, throttle,
+battery voltage, fuel level, fuel rate and L/100 km, outside temperature) and
+check-engine codes (read and clear) through a Bluetooth **ELM327 OBD-II adapter**
+(about $15–25). **DEMO MODE** simulates a drive so you can try everything without one.
+
+### What works without any extra hardware
+
+On your phone: the speedometer, trip computer, heading and altitude (GPS) and the
+G-meter (motion sensor). Engine data and trouble codes need the OBD-II adapter.
+
+### Install on your Android phone
+
+1. Download [`dist/DriveDeck.apk`](dist/DriveDeck.apk) on the phone.
+2. Open it. Android asks to allow installs from your browser or Files app; allow it.
+3. Open **DriveDeck** and allow location access (for the GPS speedometer).
+
+### Using an OBD-II adapter (optional)
+
+1. Plug a Bluetooth (classic, not BLE-only) ELM327 adapter into the OBD-II port under
+   the dashboard on the driver's side, and turn the ignition ON.
+2. Pair it in Android Settings > Bluetooth (often named "OBDII", PIN 1234 or 0000).
+3. In DriveDeck, go to ENGINE > CONNECT ADAPTER and pick it.
+
+Clearing codes turns off the check-engine light and resets the emissions readiness
+checks; if the problem isn't fixed, the light comes back.
+
 ## Step 1: Head Unit Probe
 
 The head unit has an **Install App** option. Before building a full app we need to
@@ -38,7 +82,18 @@ No personal data (contacts, phone, location) is collected.
 Requires JDK 17+ and the Android SDK (platform 34).
 
 ```bash
-./gradlew :probe:assembleRelease
+./gradlew :app:assembleRelease :probe:assembleRelease
 ```
 
-Output: `probe/build/outputs/apk/release/probe-release.apk`
+Outputs: `app/build/outputs/apk/release/app-release.apk` (DriveDeck) and
+`probe/build/outputs/apk/release/probe-release.apk` (Head Unit Probe).
+
+Tests (OBD parsing, a full simulated adapter session, and screen renders written to
+`app/build/screenshots`):
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
+
+The APKs are signed with a local debug key. An APK built on a different machine has a
+different key, so Android will ask you to uninstall the old one before installing it.
