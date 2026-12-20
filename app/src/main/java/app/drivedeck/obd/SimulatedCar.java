@@ -47,6 +47,11 @@ public final class SimulatedCar implements ObdTransport {
     };
     private static final double ROUTE_SECONDS;
 
+    /** Engine-restart scenario for the battery test: off, then cranking, then charging. */
+    private static final double CRANK_START = 3.0;
+    private static final double CRANK_END = 3.9;
+    private static final double RESTART_SECONDS = 10.0;
+
     static {
         double total = 0;
         for (double[] seg : ROUTE) total += seg[0];
@@ -63,6 +68,8 @@ public final class SimulatedCar implements ObdTransport {
     // Physics state.
     private long lastNs;
     private double t;
+    private double routeT;
+    private double restartAt = -1;
     private double speed;      // m/s
     private double accel;      // m/s^2
     private double curvature;  // 1/m
@@ -146,8 +153,14 @@ public final class SimulatedCar implements ObdTransport {
         if (dt == 0) return;
         t += dt;
 
-        double[] seg = segmentAt(t % ROUTE_SECONDS);
-        double target = seg[1] / 3.6;
+        boolean restarting = restartAt >= 0;
+        if (restarting && t - restartAt > RESTART_SECONDS) {
+            restartAt = -1;
+            restarting = false;
+        }
+        if (!restarting) routeT += dt; // the drive pauses while the engine restarts
+        double[] seg = segmentAt(routeT % ROUTE_SECONDS);
+        double target = restarting ? 0 : seg[1] / 3.6;
         double diff = target - speed;
         double desired = clamp(diff * 0.6, -3.8, 2.6);
         accel += (desired - accel) * Math.min(1, dt * 3);
@@ -164,8 +177,34 @@ public final class SimulatedCar implements ObdTransport {
         // A CVT keeps revs low when cruising and lets them rise when you press harder.
         double wantRpm = speed < 1 ? 750 : clamp(1100 + speed * 3.6 * 14 + Math.max(0, accel) * 700, 750, 6200);
         rpm += (wantRpm - rpm) * Math.min(1, dt * 4);
+        if (restarting) {
+            speed = 0;
+            accel = 0;
+            double s = t - restartAt;
+            if (s < CRANK_END) rpm = s < CRANK_START ? 0 : 220;
+        }
         coolant += (90 - coolant) * Math.min(1, dt / 45);
         fuel = Math.max(0.05, fuel - dt * 0.00002);
+    }
+
+    /**
+     * Simulates switching the engine off and starting it again, as the battery test expects:
+     * about 3 s with the ignition on, a short crank, then the alternator charging.
+     */
+    public synchronized void startEngineRestartScenario() {
+        step();
+        restartAt = t;
+    }
+
+    private double voltage() {
+        if (restartAt >= 0) {
+            double s = t - restartAt;
+            if (s < CRANK_START) return 12.64 + 0.01 * Math.sin(t * 3);
+            if (s < CRANK_END) return 10.45 + 0.25 * Math.sin(s * 47);
+            if (s < CRANK_END + 0.4) return 12.2 + (s - CRANK_END) * 5.5;
+            return 14.4;
+        }
+        return 14.2 + 0.03 * Math.sin(t * 0.7);
     }
 
     private static double[] segmentAt(double time) {
@@ -209,7 +248,10 @@ public final class SimulatedCar implements ObdTransport {
         if (a.equals("S1")) { spaces = true; return "OK"; }
         if (a.equals("DPN")) return "A6";
         if (a.equals("DP")) return "AUTO, ISO 15765-4 (CAN 11/500)";
-        if (a.equals("RV")) return String.format(Locale.US, "%.1fV", 14.2);
+        if (a.equals("RV")) {
+            step();
+            return String.format(Locale.US, "%.1fV", voltage());
+        }
         if (a.matches("(H|L|AT|SP|ST|CAF|M)[0-9A-F]*")) return "OK";
         return "?";
     }
@@ -274,7 +316,7 @@ public final class SimulatedCar implements ObdTransport {
             case 0x1F: return two(t);
             case 0x2F: return one(fuel * 255);
             case 0x33: return one(100);
-            case 0x42: return two(14.2 * 1000);
+            case 0x42: return two(voltage() * 1000);
             case 0x46: return one(-3 + 40);
             default: return null;
         }

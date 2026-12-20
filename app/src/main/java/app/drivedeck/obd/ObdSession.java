@@ -23,6 +23,8 @@ public final class ObdSession {
         void onStatus(String text, boolean connected, boolean busy);
 
         void onCodes(CodeReport report);
+
+        void onBatteryTest(BatteryTest.Snapshot snapshot);
     }
 
     public static final class CodeReport {
@@ -40,7 +42,7 @@ public final class ObdSession {
 
     private static final Pid[] FAST = {Pid.SPEED, Pid.RPM, Pid.THROTTLE, Pid.ENGINE_LOAD, Pid.MAF};
     private static final Pid[] SLOW = {Pid.COOLANT_TEMP, Pid.INTAKE_TEMP, Pid.FUEL_LEVEL,
-            Pid.MODULE_VOLTAGE, Pid.AMBIENT_TEMP, Pid.TIMING_ADVANCE, Pid.BARO, Pid.OIL_TEMP,
+            Pid.MODULE_VOLTAGE, Pid.AMBIENT_TEMP, Pid.TIMING_ADVANCE, Pid.INTAKE_PRESSURE, Pid.BARO, Pid.OIL_TEMP,
             Pid.SHORT_FUEL_TRIM, Pid.LONG_FUEL_TRIM, Pid.RUNTIME};
 
     /** Gasoline: stoichiometric air/fuel ratio and density (g/L). */
@@ -137,6 +139,13 @@ public final class ObdSession {
         });
     }
 
+    /** Runs the winter battery test; normal readings pause until it finishes. */
+    public void requestBatteryTest() {
+        jobs.add(new Job() {
+            @Override public void run(Elm327 elm) throws IOException { runBatteryTest(elm); }
+        });
+    }
+
     // ------------------------------------------------------------------ loop
 
     private void loop() {
@@ -203,6 +212,39 @@ public final class ObdSession {
             if (t != null) t.close();
             if (stopRequested) listener.onStatus("Disconnected.", false, false);
         }
+    }
+
+    private void runBatteryTest(Elm327 elm) throws IOException {
+        BatteryTest test = new BatteryTest();
+        ObdTransport t = transport;
+        if (t instanceof SimulatedCar) ((SimulatedCar) t).startEngineRestartScenario();
+        long start = System.currentTimeMillis();
+        long lastReport = 0;
+        while (!stopRequested && !test.isDone()) {
+            float volts;
+            try {
+                volts = elm.adapterVoltage();
+            } catch (IOException e) {
+                test.fail("The adapter lost power or connection during the test. Cheap adapters can "
+                        + "reset while the engine cranks; reconnect and try again.");
+                listener.onBatteryTest(test.snapshot());
+                throw e;
+            }
+            long now = System.currentTimeMillis();
+            test.add(now, volts);
+            if (now - start > 90000) test.fail("The test timed out.");
+            if (now - lastReport > 150) {
+                listener.onBatteryTest(test.snapshot());
+                lastReport = now;
+            }
+            try {
+                Thread.sleep(20);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
+        listener.onBatteryTest(test.snapshot());
     }
 
     private void readCodes(Elm327 elm, String note) throws IOException {

@@ -48,8 +48,8 @@ public class SimulatedSessionTest {
         float rpm = elm.read(Pid.RPM);
         assertTrue("speed " + speed, speed > 20 && speed < 60);
         assertTrue("rpm " + rpm, rpm > 1200 && rpm < 4000);
-        assertEquals(14.2f, elm.read(Pid.MODULE_VOLTAGE), 0.01f);
-        assertEquals(14.2f, elm.adapterVoltage(), 0.01f);
+        assertEquals(14.2f, elm.read(Pid.MODULE_VOLTAGE), 0.05f);
+        assertEquals(14.2f, elm.adapterVoltage(), 0.05f);
 
         assertEquals(SimulatedCar.DEMO_VIN, elm.vin());
 
@@ -63,6 +63,25 @@ public class SimulatedSessionTest {
         assertTrue(elm.clearCodes());
         assertTrue(elm.readCodes(0x03).isEmpty());
         assertFalse(elm.status().milOn);
+    }
+
+    @Test
+    public void batteryTestAgainstSimulatedRestart() throws Exception {
+        elm.initialize();
+        car.startEngineRestartScenario();
+        BatteryTest test = new BatteryTest();
+        long ms = 0;
+        while (!test.isDone() && ms < 60000) {
+            nanos += 40_000_000L;
+            ms += 40;
+            test.add(ms, elm.adapterVoltage());
+        }
+        BatteryTest.Snapshot s = test.snapshot();
+        assertTrue(s.problem, s.problem == null);
+        assertEquals(12.6f, s.resting, 0.06f);
+        assertTrue("crank " + s.crankMin, s.crankMin > 10.0f && s.crankMin < 10.6f);
+        assertEquals(14.4f, s.charging, 0.05f);
+        assertEquals(BatteryTest.Grade.GOOD, s.overall());
     }
 
     @Test
@@ -81,6 +100,7 @@ public class SimulatedSessionTest {
         }, new ObdSession.Listener() {
             @Override public void onStatus(String text, boolean connected, boolean busy) { statuses.add(text); }
             @Override public void onCodes(ObdSession.CodeReport report) { codes[0] = report; }
+            @Override public void onBatteryTest(BatteryTest.Snapshot snapshot) { }
         });
         session.start();
         long deadline = System.currentTimeMillis() + 5000;
