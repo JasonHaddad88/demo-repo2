@@ -8,7 +8,9 @@
 <li>EOL conversion: Windows (CRLF), Unix (LF), classic Mac (CR)</li>
 <li>Coding key bar with Tab, brackets and symbols; auto-indent</li>
 <li>Notepad++-style hardware keyboard shortcuts</li>
-<li>Deep Vortex (dark) and Event Horizon (light) themes</li>
+<li>Deep Vortex (dark), Event Horizon (light) and Singularity (all-black, OLED) themes</li>
+<li>Plugins: built-in Markdown Viewer, XML Tools, JSON Tools and Text Tools</li>
+<li>Installable plugins: Notepad++ User Defined Languages and themes (.xml), Vortex plugin manifests (.json) and Markdown snippet packs (.md)</li>
 <li>No ads, no tracking, no network permission</li>
 </ul>
 <p>Vortex Notepad is an independent project and is not affiliated with or endorsed by the Notepad++ project.</p>

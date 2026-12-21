@@ -40,5 +40,13 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".ui.PluginManagerActivity"
+            android:exported="false"
+            android:label="@string/plugin_manager" />
+        <activity
+            android:name=".ui.HtmlViewerActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false" />
     </application>
 </manifest>

@@ -11,8 +11,6 @@ import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import androidx.appcompat.widget.AppCompatEditText
-import androidx.core.content.ContextCompat
-import org.vortexnotepad.app.R
 
 /**
  * The Vortex editing surface: an EditText with a line-number gutter, current-line glow,
@@ -49,18 +47,38 @@ class CodeEditText @JvmOverloads constructor(
     private val basePad = (6 * density).toInt()
     private var gutterWidth = 0
 
-    private val gutterBgPaint = Paint().apply { color = ContextCompat.getColor(context, R.color.ed_gutter_bg) }
-    private val gutterDividerPaint = Paint().apply {
-        color = ContextCompat.getColor(context, R.color.ed_gutter_divider)
-        strokeWidth = density
-    }
-    private val currentLinePaint = Paint().apply { color = ContextCompat.getColor(context, R.color.ed_current_line) }
+    private val gutterBgPaint = Paint()
+    private val gutterDividerPaint = Paint().apply { strokeWidth = density }
+    private val currentLinePaint = Paint()
     private val numberPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.MONOSPACE
         textAlign = Paint.Align.RIGHT
     }
-    private val numberColor = ContextCompat.getColor(context, R.color.ed_gutter_text)
-    private val numberActiveColor = ContextCompat.getColor(context, R.color.ed_gutter_text_active)
+    private var numberColor = 0
+    private var numberActiveColor = 0
+
+    /** Colors in use; set via [applyScheme]. */
+    var scheme: EditorScheme? = null
+        private set
+
+    fun applyScheme(s: EditorScheme) {
+        scheme = s
+        setBackgroundColor(s.background)
+        setTextColor(s.text)
+        highlightColor = s.selection
+        gutterBgPaint.color = s.gutterBackground
+        gutterDividerPaint.color = s.gutterDivider
+        currentLinePaint.color = s.currentLine
+        numberColor = s.gutterText
+        numberActiveColor = s.gutterTextActive
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            textCursorDrawable = android.graphics.drawable.GradientDrawable().apply {
+                setColor(s.cursor)
+                setSize((2 * density).toInt().coerceAtLeast(2), 1)
+            }
+        }
+        invalidate()
+    }
 
     private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
         override fun onScale(detector: ScaleGestureDetector): Boolean {

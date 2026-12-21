@@ -5,6 +5,7 @@
     <item android:id="@+id/action_find" android:icon="@drawable/ic_search" android:title="@string/action_find" app:showAsAction="always" />
     <item android:id="@+id/action_save" android:icon="@drawable/ic_save" android:title="@string/action_save" app:showAsAction="always" />
     <item android:id="@+id/action_open_quick" android:icon="@drawable/ic_folder_open" android:title="@string/action_open" app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_plugins" android:icon="@drawable/ic_extension" android:title="@string/menu_plugins" app:showAsAction="never" />
 
     <item android:title="@string/menu_file">
         <menu>
@@ -63,8 +64,15 @@
                 <item android:id="@+id/theme_system" android:title="@string/theme_system" />
                 <item android:id="@+id/theme_dark" android:title="@string/theme_dark" />
                 <item android:id="@+id/theme_light" android:title="@string/theme_light" />
+                <item android:id="@+id/theme_black" android:title="@string/theme_black" />
             </group>
         </menu>
     </item>
+    <item android:id="@+id/menu_editor_colors" android:title="@string/menu_editor_colors">
+        <menu>
+            <group android:id="@+id/group_scheme" android:checkableBehavior="single" />
+        </menu>
+    </item>
+    <item android:id="@+id/action_plugin_manager" android:title="@string/plugin_manager" />
     <item android:id="@+id/action_about" android:title="@string/action_about" />
 </menu>

@@ -25,7 +25,6 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -38,7 +37,19 @@ import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import org.vortexnotepad.app.editor.CodeEditText
+import org.vortexnotepad.app.editor.EditorScheme
+import org.vortexnotepad.app.plugins.PluginCommand
+import org.vortexnotepad.app.plugins.PluginHost
+import org.vortexnotepad.app.plugins.PluginRegistry
+import org.vortexnotepad.app.plugins.Snippet
+import org.vortexnotepad.app.ui.HtmlViewerActivity
+import org.vortexnotepad.app.ui.PluginManagerActivity
+import org.vortexnotepad.app.ui.applyVortexInsets
+import org.vortexnotepad.theme.VortexPalette
+import org.vortexnotepad.theme.VortexTheme
+import org.vortexnotepad.theme.VortexVariant
 import org.vortexnotepad.app.editor.Highlighter
 import org.vortexnotepad.app.editor.Languages
 import org.vortexnotepad.app.editor.Token
@@ -56,6 +67,7 @@ class MainActivity : AppCompatActivity() {
         private const val DEFAULT_TEXT_SP = 14f
         private const val LANG_ID_BASE = 10_000
         private const val ENC_ID_BASE = 20_000
+        private const val SCHEME_ID_BASE = 30_000
         private const val INDENT = "    "
     }
 
@@ -73,6 +85,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var optWord: Chip
     private lateinit var optRegex: Chip
     private lateinit var highlighter: Highlighter
+    private lateinit var registry: PluginRegistry
+    private lateinit var scheme: EditorScheme
+    private var registryVersion = -1
 
     private val docs = mutableListOf<Document>()
     private var current: Document? = null
@@ -106,10 +121,13 @@ class MainActivity : AppCompatActivity() {
     // ---- Lifecycle -------------------------------------------------------------------------
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = getSharedPreferences("vortex", MODE_PRIVATE)
-        AppCompatDelegate.setDefaultNightMode(prefs.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES))
+        VortexTheme.applyBeforeCreate(this)
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         session = SessionStore(this)
+        // Plugins first: restored tabs may use plugin-provided languages.
+        registry = PluginRegistry.get(this)
+        registryVersion = registry.version
 
         toolbar = findViewById(R.id.toolbar)
         tabs = findViewById(R.id.tabs)
@@ -153,6 +171,11 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (registry.version != registryVersion) refreshPlugins()
+    }
+
     override fun onPause() {
         super.onPause()
         persistSession()
@@ -163,17 +186,7 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun applyInsets() {
-        val root = findViewById<View>(R.id.root)
-        val topBar = findViewById<View>(R.id.top_bar)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            topBar.updatePadding(top = bars.top, left = bars.left, right = bars.right)
-            root.updatePadding(bottom = maxOf(bars.bottom, ime.bottom))
-            insets
-        }
-    }
+    private fun applyInsets() = applyVortexInsets(findViewById(R.id.root), findViewById(R.id.top_bar))
 
     private fun persistSession() {
         captureEditorState()
@@ -188,8 +201,8 @@ class MainActivity : AppCompatActivity() {
         editor.onZoomChanged = { sp -> prefs.edit().putFloat("textSize", sp).apply() }
         editor.onCaretChanged = { _, _ -> updateStatus() }
 
-        val colors = Token.entries.associateWith { ContextCompat.getColor(this, colorRes(it)) }
-        highlighter = Highlighter(editor) { colors.getValue(it) }
+        applyEditorScheme(rescan = false)
+        highlighter = Highlighter(editor) { scheme.color(it) }
         editor.onViewportChanged = { highlighter.onViewportChanged() }
 
         editor.addTextChangedListener(object : TextWatcher {
@@ -223,17 +236,13 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun colorRes(t: Token) = when (t) {
-        Token.KEYWORD -> R.color.syn_keyword
-        Token.TYPE -> R.color.syn_type
-        Token.STRING -> R.color.syn_string
-        Token.NUMBER -> R.color.syn_number
-        Token.COMMENT -> R.color.syn_comment
-        Token.FUNCTION -> R.color.syn_function
-        Token.TAG -> R.color.syn_tag
-        Token.ATTR -> R.color.syn_attr
-        Token.OPERATOR -> R.color.syn_operator
-        Token.HEADING -> R.color.syn_heading
+    /** Editor colors: the active Vortex theme, or a plugin-provided scheme layered on top of it. */
+    private fun applyEditorScheme(rescan: Boolean = true) {
+        val base = EditorScheme.fromPalette(getString(R.string.editor_colors_theme), VortexPalette.from(this))
+        val chosen = prefs.getString("editorScheme", "").orEmpty()
+        scheme = registry.schemes().firstOrNull { it.name == chosen }?.resolve(base) ?: base
+        editor.applyScheme(scheme)
+        if (rescan) highlighter.rescanNow()
     }
 
     private fun captureEditorState() {
@@ -303,7 +312,7 @@ class MainActivity : AppCompatActivity() {
         val tab = tabFor(doc) ?: return
         val title = tab.customView?.findViewById<TextView>(R.id.tab_title) ?: return
         title.text = if (doc.dirty) "● ${doc.name}" else doc.name
-        title.setTextColor(if (doc.dirty) ContextCompat.getColor(this, R.color.vortex_cyan) else 0xFFFFFFFF.toInt())
+        title.setTextColor(if (doc.dirty) ContextCompat.getColor(this, org.vortexnotepad.theme.R.color.vortex_cyan) else 0xFFFFFFFF.toInt())
     }
 
     private fun selectDoc(doc: Document) {
@@ -450,7 +459,7 @@ class MainActivity : AppCompatActivity() {
     private fun saveAs(doc: Document) {
         if (doc === current) captureEditorState()
         saveAsTarget = doc
-        val suggested = if (doc.isUntitled) {
+        val suggested = if (doc.isUntitled && '.' !in doc.name) {
             doc.name + (doc.language.extensions.firstOrNull()?.let { ".$it" } ?: ".txt")
         } else doc.name
         createLauncher.launch(suggested)
@@ -493,6 +502,7 @@ class MainActivity : AppCompatActivity() {
     /** Keys that phone keyboards bury: undo/redo, Tab and common code punctuation. */
     private fun setupKeyBar() {
         val bar = findViewById<android.widget.LinearLayout>(R.id.key_bar)
+        bar.removeAllViews()
         val accent = com.google.android.material.color.MaterialColors.getColor(bar, androidx.appcompat.R.attr.colorPrimary)
         val pad = (12 * resources.displayMetrics.density).toInt()
         fun button(label: String?, icon: Int?, desc: String, onClick: () -> Unit) {
@@ -525,9 +535,12 @@ class MainActivity : AppCompatActivity() {
         button(null, R.drawable.ic_undo, getString(R.string.action_undo)) { undo() }
         button(null, R.drawable.ic_redo, getString(R.string.action_redo)) { redo() }
         button("⇥", null, "Tab") { indent(outdent = false) }
-        for (sym in listOf("{", "}", "(", ")", "[", "]", ";", "\"", "'", "<", ">", "=", "/", "\\", "|", "&", "!", "#", "$", "_", ":", "*", "+", "-", "`", "~", "%", "^", "@", "?", ",", ".")) {
+        val symbols = listOf("{", "}", "(", ")", "[", "]", ";", "\"", "'", "<", ">", "=", "/", "\\", "|", "&", "!", "#", "$", "_", ":", "*", "+", "-", "`", "~", "%", "^", "@", "?", ",", ".")
+        val pluginKeys = registry.enabled().flatMap { it.keys }.distinct().filter { it !in symbols }
+        for (sym in pluginKeys + symbols) {
             button(sym, null, sym) { insertAtCaret(sym) }
         }
+        button(null, R.drawable.ic_extension, getString(R.string.menu_plugins)) { showPluginsSheet() }
     }
 
     private fun insertAtCaret(s: String) {
@@ -735,7 +748,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main, menu)
         val langMenu = menu.findItem(R.id.menu_language).subMenu!!
-        Languages.ALL.forEachIndexed { i, lang ->
+        Languages.all.forEachIndexed { i, lang ->
             langMenu.add(R.id.group_language, LANG_ID_BASE + i, i, lang.displayName).isCheckable = true
         }
         langMenu.setGroupCheckable(R.id.group_language, true, true)
@@ -744,6 +757,12 @@ class MainActivity : AppCompatActivity() {
             encMenu.add(R.id.group_encoding, ENC_ID_BASE + i, i, enc.label).isCheckable = true
         }
         encMenu.setGroupCheckable(R.id.group_encoding, true, true)
+        val schemeMenu = menu.findItem(R.id.menu_editor_colors).subMenu!!
+        schemeMenu.add(R.id.group_scheme, SCHEME_ID_BASE, 0, R.string.editor_colors_theme).isCheckable = true
+        registry.schemes().forEachIndexed { i, spec ->
+            schemeMenu.add(R.id.group_scheme, SCHEME_ID_BASE + 1 + i, i + 1, spec.name).isCheckable = true
+        }
+        schemeMenu.setGroupCheckable(R.id.group_scheme, true, true)
         return true
     }
 
@@ -751,24 +770,28 @@ class MainActivity : AppCompatActivity() {
         val doc = current ?: return super.onPrepareOptionsMenu(menu)
         menu.findItem(R.id.action_word_wrap)?.isChecked = editor.wordWrap
         menu.findItem(R.id.action_line_numbers)?.isChecked = editor.showLineNumbers
-        menu.findItem(LANG_ID_BASE + Languages.ALL.indexOf(doc.language))?.isChecked = true
+        menu.findItem(LANG_ID_BASE + Languages.all.indexOfFirst { it.id == doc.language.id })?.isChecked = true
         menu.findItem(ENC_ID_BASE + doc.encoding.ordinal)?.isChecked = true
         menu.findItem(when (doc.eol) { Eol.CRLF -> R.id.eol_crlf; Eol.LF -> R.id.eol_lf; Eol.CR -> R.id.eol_cr })?.isChecked = true
         menu.findItem(
-            when (prefs.getInt("nightMode", AppCompatDelegate.MODE_NIGHT_YES)) {
-                AppCompatDelegate.MODE_NIGHT_NO -> R.id.theme_light
-                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM -> R.id.theme_system
-                else -> R.id.theme_dark
+            when (VortexTheme.current(this)) {
+                VortexVariant.EVENT_HORIZON -> R.id.theme_light
+                VortexVariant.SYSTEM -> R.id.theme_system
+                VortexVariant.SINGULARITY -> R.id.theme_black
+                VortexVariant.DEEP_VORTEX -> R.id.theme_dark
             },
         )?.isChecked = true
+        val chosenScheme = prefs.getString("editorScheme", "").orEmpty()
+        val schemeIdx = registry.schemes().indexOfFirst { it.name == chosenScheme }
+        menu.findItem(SCHEME_ID_BASE + 1 + schemeIdx)?.isChecked = true
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         val doc = current
         val id = item.itemId
-        if (doc != null && id >= LANG_ID_BASE && id < LANG_ID_BASE + Languages.ALL.size) {
-            doc.language = Languages.ALL[id - LANG_ID_BASE]
+        if (doc != null && id >= LANG_ID_BASE && id < LANG_ID_BASE + Languages.all.size) {
+            doc.language = Languages.all[id - LANG_ID_BASE]
             highlighter.language = doc.language
             updateStatus()
             invalidateOptionsMenu()
@@ -779,7 +802,16 @@ class MainActivity : AppCompatActivity() {
             markDirty(doc)
             return true
         }
+        if (id >= SCHEME_ID_BASE && id <= SCHEME_ID_BASE + registry.schemes().size) {
+            val name = if (id == SCHEME_ID_BASE) "" else registry.schemes()[id - SCHEME_ID_BASE - 1].name
+            prefs.edit().putString("editorScheme", name).apply()
+            applyEditorScheme()
+            invalidateOptionsMenu()
+            return true
+        }
         when (id) {
+            R.id.action_plugins -> showPluginsSheet()
+            R.id.action_plugin_manager -> startActivity(Intent(this, PluginManagerActivity::class.java))
             R.id.action_new -> newDocument()
             R.id.action_open, R.id.action_open_quick -> openLauncher.launch(arrayOf("text/*", "application/*"))
             R.id.action_save -> doc?.let { saveDocument(it) }
@@ -812,9 +844,10 @@ class MainActivity : AppCompatActivity() {
             R.id.eol_crlf -> doc?.let { it.eol = Eol.CRLF; markDirty(it) }
             R.id.eol_lf -> doc?.let { it.eol = Eol.LF; markDirty(it) }
             R.id.eol_cr -> doc?.let { it.eol = Eol.CR; markDirty(it) }
-            R.id.theme_system -> setNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-            R.id.theme_dark -> setNightMode(AppCompatDelegate.MODE_NIGHT_YES)
-            R.id.theme_light -> setNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            R.id.theme_system -> selectTheme(VortexVariant.SYSTEM)
+            R.id.theme_dark -> selectTheme(VortexVariant.DEEP_VORTEX)
+            R.id.theme_light -> selectTheme(VortexVariant.EVENT_HORIZON)
+            R.id.theme_black -> selectTheme(VortexVariant.SINGULARITY)
             R.id.action_about -> showAbout()
             else -> return super.onOptionsItemSelected(item)
         }
@@ -833,10 +866,9 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putFloat("textSize", editor.textSizeSp).apply()
     }
 
-    private fun setNightMode(mode: Int) {
+    private fun selectTheme(variant: VortexVariant) {
         persistSession()
-        prefs.edit().putInt("nightMode", mode).apply()
-        AppCompatDelegate.setDefaultNightMode(mode)
+        VortexTheme.select(this, variant)
     }
 
     private fun showAbout() {
@@ -847,6 +879,155 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.about_body, version))
             .setPositiveButton(R.string.ok, null)
             .show()
+    }
+
+    // ---- Plugins -----------------------------------------------------------------------------
+    /** Re-reads plugin contributions after plugins were installed, removed or toggled. */
+    private fun refreshPlugins() {
+        registryVersion = registry.version
+        for (doc in docs) {
+            val builtIn = Languages.ALL.any { it === doc.language }
+            if (!builtIn) doc.language = Languages.byId(doc.language.id)
+            if (doc.language == Languages.PLAIN && !doc.isUntitled) doc.language = Languages.forFileName(doc.name)
+        }
+        current?.let { if (highlighter.language !== it.language) highlighter.language = it.language }
+        setupKeyBar()
+        applyEditorScheme()
+        updateStatus()
+        invalidateOptionsMenu()
+    }
+
+    private val pluginHost = object : PluginHost {
+        override val context get() = this@MainActivity
+        override val languageId get() = current?.language?.id ?: Languages.PLAIN.id
+        override val fileName get() = current?.name ?: "untitled"
+        override val scheme get() = this@MainActivity.scheme
+
+        override fun text() = editor.text?.toString() ?: ""
+        override fun selectionStart() = editor.selectionStart.coerceAtLeast(0)
+        override fun selectionEnd() = editor.selectionEnd.coerceAtLeast(0)
+        override fun replaceText(newText: String) = replaceWhole(newText)
+        override fun replaceRange(start: Int, end: Int, newText: String) {
+            val t = editor.text ?: return
+            t.replace(start, end, newText)
+            editor.setSelection(start, start + newText.length)
+        }
+        override fun insertAtCaret(text: String) = this@MainActivity.insertAtCaret(text)
+        override fun goTo(line: Int, column: Int) {
+            goToLine(line)
+            val t = editor.text ?: return
+            var end = editor.selectionStart
+            while (end < t.length && t[end] != '\n') end++
+            editor.setSelection((editor.selectionStart + column - 1).coerceIn(editor.selectionStart, end))
+        }
+        override fun openNewDocument(text: String, name: String, languageId: String?) {
+            val d = newDocument(text, name)
+            if (languageId != null) {
+                d.language = Languages.byId(languageId)
+                highlighter.language = d.language
+                updateStatus()
+            }
+        }
+        override fun showHtml(title: String, html: String) = HtmlViewerActivity.show(this@MainActivity, title, html)
+        override fun showMessage(title: String, message: String, copyable: Boolean) {
+            val b = MaterialAlertDialogBuilder(this@MainActivity).setTitle(title).setMessage(message).setPositiveButton(R.string.ok, null)
+            if (copyable) b.setNeutralButton(R.string.copy) { _, _ ->
+                getSystemService(android.content.ClipboardManager::class.java)
+                    ?.setPrimaryClip(android.content.ClipData.newPlainText(title, message))
+                toast(getString(R.string.copied))
+            }
+            b.show().findViewById<TextView>(android.R.id.message)?.setTextIsSelectable(true)
+        }
+        override fun prompt(title: String, hint: String, onResult: (String) -> Unit) {
+            val input = EditText(this@MainActivity).apply { this.hint = hint; isSingleLine = true }
+            val container = FrameLayout(this@MainActivity).apply {
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, 0)
+                addView(input)
+            }
+            MaterialAlertDialogBuilder(this@MainActivity)
+                .setTitle(title)
+                .setView(container)
+                .setPositiveButton(R.string.ok) { _, _ -> guarded { onResult(input.text.toString()) } }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+            input.requestFocus()
+        }
+        override fun toast(message: String) = this@MainActivity.toast(message)
+    }
+
+    private fun guarded(block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            pluginHost.showMessage(getString(R.string.plugin_error), e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private fun runPluginCommand(c: PluginCommand) = guarded { c.run(pluginHost) }
+
+    private fun insertSnippet(s: Snippet) = insertAtCaret(s.text)
+
+    /** The Plugins palette: every enabled plugin's commands and snippets, like Notepad++'s Plugins menu. */
+    private fun showPluginsSheet() {
+        val sheet = BottomSheetDialog(this)
+        val d = resources.displayMetrics.density
+        val rowBg = android.util.TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId
+        val list = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(0, (8 * d).toInt(), 0, (24 * d).toInt())
+        }
+        fun header(text: String) = list.addView(TextView(this).apply {
+            this.text = text
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleSmall)
+            setTextColor(com.google.android.material.color.MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary))
+            setPadding((20 * d).toInt(), (14 * d).toInt(), (20 * d).toInt(), (4 * d).toInt())
+        })
+        fun row(text: String, onClick: () -> Unit) = list.addView(TextView(this).apply {
+            this.text = text
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyLarge)
+            setPadding((28 * d).toInt(), (11 * d).toInt(), (20 * d).toInt(), (11 * d).toInt())
+            setBackgroundResource(rowBg)
+            setOnClickListener { sheet.dismiss(); onClick() }
+        })
+        val plugins = registry.enabled().filter { it.commands.isNotEmpty() || it.snippets.isNotEmpty() }
+        if (plugins.isEmpty()) header(getString(R.string.no_plugin_commands))
+        for (p in plugins) {
+            header(p.name)
+            p.commands.forEach { c -> row(c.title) { runPluginCommand(c) } }
+            p.snippets.forEach { sn -> row("✂  " + sn.title) { insertSnippet(sn) } }
+        }
+        list.addView(View(this).apply {
+            setBackgroundColor(scheme.gutterDivider)
+        }, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (1 * d).toInt().coerceAtLeast(1)).apply {
+            topMargin = (10 * d).toInt(); bottomMargin = (4 * d).toInt()
+        })
+        row(getString(R.string.install_current_as_plugin)) { installCurrentAsPlugin() }
+        row(getString(R.string.plugin_manager)) { startActivity(Intent(this, PluginManagerActivity::class.java)) }
+        sheet.setContentView(android.widget.ScrollView(this).apply { addView(list) })
+        sheet.show()
+    }
+
+    private fun installCurrentAsPlugin() {
+        captureEditorState()
+        val doc = current ?: return
+        val text = doc.text
+        val name = if ('.' in doc.name) doc.name else doc.name + when {
+            text.trimStart().startsWith("<") -> ".xml"
+            text.trimStart().startsWith("{") -> ".json"
+            else -> ".md"
+        }
+        try {
+            val p = registry.install(name, text.toByteArray(Charsets.UTF_8))
+            toast(getString(R.string.plugin_installed, p.name))
+            refreshPlugins()
+        } catch (e: Exception) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.plugin_install_failed)
+                .setMessage(e.message ?: e.javaClass.simpleName)
+                .setPositiveButton(R.string.ok, null)
+                .show()
+        }
     }
 
     // ---- Keyboard shortcuts (Notepad++-style) ------------------------------------------------
@@ -863,6 +1044,7 @@ class MainActivity : AppCompatActivity() {
                 ctrl && event.keyCode == KeyEvent.KEYCODE_F -> { showFindBar(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_H -> { showFindBar(); replaceInput.requestFocus(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_G -> { goToLineDialog(); true }
+                ctrl && shift && event.keyCode == KeyEvent.KEYCODE_P -> { showPluginsSheet(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_Z && shift -> { redo(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_Z -> { undo(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_Y -> { redo(); true }

@@ -355,11 +355,21 @@ object Languages {
         MARKDOWN, PYTHON, RUST, SHELL, SQL, TYPESCRIPT, XML, YAML,
     )
 
-    fun byId(id: String?): Language = ALL.firstOrNull { it.id == id } ?: PLAIN
+    /** Languages contributed by enabled plugins; they take precedence for file detection. */
+    @Volatile
+    var pluginLanguages: List<Language> = emptyList()
+
+    /** Built-in plus plugin languages, for menus. */
+    val all: List<Language> get() = ALL + pluginLanguages.filter { p -> ALL.none { it.id == p.id } }
+
+    fun byId(id: String?): Language =
+        pluginLanguages.firstOrNull { it.id == id } ?: ALL.firstOrNull { it.id == id } ?: PLAIN
 
     fun forFileName(name: String?): Language {
         if (name.isNullOrBlank()) return PLAIN
         val lower = name.lowercase()
+        val pluginExt = lower.substringAfterLast('.', "")
+        pluginLanguages.firstOrNull { pluginExt.isNotEmpty() && pluginExt in it.extensions }?.let { return it }
         when (lower) {
             "makefile", "dockerfile", ".bashrc", ".zshrc", ".profile", "gradlew" -> return SHELL
             "cmakelists.txt" -> return SHELL

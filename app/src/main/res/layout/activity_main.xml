@@ -5,7 +5,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/ed_background"
+    android:background="?attr/vxEditorBackground"
     android:orientation="vertical"
     tools:context=".MainActivity">
 
@@ -13,7 +13,7 @@
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_vortex_toolbar"
+        android:background="@drawable/vortex_bar_gradient"
         android:orientation="vertical">
 
         <com.google.android.material.appbar.MaterialToolbar
@@ -22,7 +22,7 @@
             android:layout_height="?attr/actionBarSize"
             android:background="@android:color/transparent"
             android:theme="@style/ThemeOverlay.Vortex.Toolbar"
-            app:logo="@drawable/ic_vortex_logo"
+            app:logo="@drawable/vortex_logo"
             app:titleMarginStart="12dp"
             app:titleTextAppearance="@style/TextAppearance.Vortex.Title"
             app:title="@string/app_name" />
@@ -45,7 +45,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="2dp"
-        android:background="@drawable/bg_vortex_glow_line" />
+        android:background="@drawable/vortex_glow_line" />
 
     <include
         android:id="@+id/find_bar"
@@ -57,7 +57,7 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:background="@color/ed_background"
+        android:background="?attr/vxEditorBackground"
         android:fontFamily="monospace"
         android:gravity="top|start"
         android:importantForAutofill="no"
@@ -67,22 +67,22 @@
         android:paddingBottom="96dp"
         android:scrollbarStyle="outsideOverlay"
         android:scrollbars="vertical|horizontal"
-        android:textColor="@color/ed_text"
-        android:textColorHighlight="@color/ed_selection"
-        android:textCursorDrawable="@drawable/cursor_vortex"
+        android:textColor="?attr/vxEditorText"
+        android:textColorHighlight="?attr/vxSelection"
+        android:textCursorDrawable="@drawable/vortex_cursor"
         android:textSize="14sp"
         tools:text="fun main() {\n    println(&quot;Hello, Vortex&quot;)\n}" />
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/ed_gutter_divider" />
+        android:background="?attr/vxGutterDivider" />
 
     <HorizontalScrollView
         android:id="@+id/key_bar_scroll"
         android:layout_width="match_parent"
         android:layout_height="40dp"
-        android:background="?attr/colorSurfaceVariant"
+        android:background="?attr/vxBarBackground"
         android:scrollbars="none">
 
         <LinearLayout
@@ -97,7 +97,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/status_bg"
+        android:background="?attr/vxStatusBackground"
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingTop="3dp"
@@ -112,7 +112,7 @@
             android:ellipsize="end"
             android:fontFamily="monospace"
             android:maxLines="1"
-            android:textColor="@color/status_text"
+            android:textColor="?attr/vxStatusText"
             android:textSize="11sp"
             tools:text="Ln 5, Col 23 · 21 lines" />
 
@@ -123,7 +123,7 @@
             android:layout_marginStart="8dp"
             android:fontFamily="monospace"
             android:maxLines="1"
-            android:textColor="@color/status_text"
+            android:textColor="?attr/vxStatusText"
             android:textSize="11sp"
             tools:text="Kotlin · UTF-8 · LF" />
     </LinearLayout>

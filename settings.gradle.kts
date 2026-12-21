@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "VortexNotepad"
 include(":app")
+include(":vortex-theme")

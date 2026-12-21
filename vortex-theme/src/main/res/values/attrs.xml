@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="vxEditorBackground" format="color" />
+    <attr name="vxEditorText" format="color" />
+    <attr name="vxGutterBackground" format="color" />
+    <attr name="vxGutterText" format="color" />
+    <attr name="vxGutterTextActive" format="color" />
+    <attr name="vxGutterDivider" format="color" />
+    <attr name="vxCurrentLine" format="color" />
+    <attr name="vxSelection" format="color" />
+    <attr name="vxCursor" format="color" />
+    <attr name="vxStatusBackground" format="color" />
+    <attr name="vxStatusText" format="color" />
+    <attr name="vxBarStart" format="color" />
+    <attr name="vxBarCenter" format="color" />
+    <attr name="vxBarEnd" format="color" />
+    <attr name="vxBarBackground" format="color" />
+    <attr name="vxSynKeyword" format="color" />
+    <attr name="vxSynType" format="color" />
+    <attr name="vxSynString" format="color" />
+    <attr name="vxSynNumber" format="color" />
+    <attr name="vxSynComment" format="color" />
+    <attr name="vxSynFunction" format="color" />
+    <attr name="vxSynTag" format="color" />
+    <attr name="vxSynAttr" format="color" />
+    <attr name="vxSynOperator" format="color" />
+    <attr name="vxSynHeading" format="color" />
+</resources>

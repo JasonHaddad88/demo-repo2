@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vortex_theme_system">Follow System</string>
+    <string name="vortex_theme_deep_vortex">Deep Vortex (Dark)</string>
+    <string name="vortex_theme_event_horizon">Event Horizon (Light)</string>
+    <string name="vortex_theme_singularity">Singularity (Black)</string>
+</resources>

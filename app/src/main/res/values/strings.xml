@@ -72,4 +72,24 @@
     <string name="ok">OK</string>
 
     <string name="about_body">Vortex Notepad %1$s\n\nA free and open-source text and source-code editor for Android, inspired by Notepad++.\n\nLicensed under the GNU General Public License v3.0 or later. You are free to use, study, share and improve it.\n\nVortex Notepad is an independent project and is not affiliated with or endorsed by the Notepad++ project.</string>
+
+    <string name="menu_plugins">Plugins…</string>
+    <string name="menu_editor_colors">Editor Colors</string>
+    <string name="editor_colors_theme">Match Vortex theme</string>
+    <string name="theme_black">Singularity (Black)</string>
+    <string name="plugin_manager">Plugin Manager</string>
+    <string name="install_plugin">Install plugin…</string>
+    <string name="install_current_as_plugin">Install current document as plugin</string>
+    <string name="remove">Remove</string>
+    <string name="copy">Copy</string>
+    <string name="copied">Copied</string>
+    <string name="plugin_installed">Installed "%1$s"</string>
+    <string name="plugin_install_failed">Couldn\'t install plugin</string>
+    <string name="plugin_error">Plugin error</string>
+    <string name="plugin_failed_to_load">Failed to load</string>
+    <string name="remove_plugin_title">Remove plugin?</string>
+    <string name="remove_plugin_msg">Remove "%1$s" from Vortex Notepad?</string>
+    <string name="plugins_intro">Install Notepad++ User Defined Languages and themes (.xml), Vortex plugins (.json) and snippet packs (.md). Windows Notepad++ plugins (.dll) are native Windows programs and can\'t run on Android; the built-in plugins below cover the most popular ones.</string>
+    <string name="snippets_header">Snippets</string>
+    <string name="no_plugin_commands">No plugin commands. Enable or install plugins in the Plugin Manager.</string>
 </resources>
