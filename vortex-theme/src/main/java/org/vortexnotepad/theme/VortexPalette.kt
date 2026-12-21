@@ -69,8 +69,8 @@ data class VortexPalette(
         /** `#RRGGBB` (or `#AARRGGBB`) for use in CSS/HTML. */
         fun css(@ColorInt color: Int): String {
             val a = (color ushr 24) and 0xFF
-            return if (a == 0xFF) String.format("#%06X", color and 0xFFFFFF)
-            else String.format("rgba(%d,%d,%d,%.3f)", (color shr 16) and 0xFF, (color shr 8) and 0xFF, color and 0xFF, a / 255f)
+            return if (a == 0xFF) String.format(java.util.Locale.ROOT, "#%06X", color and 0xFFFFFF)
+            else String.format(java.util.Locale.ROOT, "rgba(%d,%d,%d,%.3f)", (color shr 16) and 0xFF, (color shr 8) and 0xFF, color and 0xFF, a / 255f)
         }
     }
 }

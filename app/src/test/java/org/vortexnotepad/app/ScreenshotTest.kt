@@ -155,4 +155,93 @@ class ScreenshotTest {
         capture("plugin_manager_installed", controller.get())
         controller.pause().stop().destroy()
     }
+
+    private val ship = """
+        |package org.vortexnotepad.demo
+        |
+        |/** A ship that rides the vortex. */
+        |sealed interface Engine {
+        |    fun thrust(): Double
+        |}
+        |
+        |data class IonEngine(val power: Double) : Engine {
+        |    override fun thrust() = power * 0.8
+        |}
+        |
+        |class Spaceship(private val engine: Engine) {
+        |    private var fuel = 100.0
+        |
+        |    fun launch() {
+        |        burn(10.0)
+        |    }
+        |
+        |    fun orbit(turns: Int) {
+        |        repeat(turns) { burn(0.5) }
+        |    }
+        |
+        |    private fun burn(amount: Double) {
+        |        fuel -= amount / engine.thrust()
+        |    }
+        |
+        |    companion object {
+        |        fun prototype() = Spaceship(IonEngine(4.2))
+        |    }
+        |}
+        |
+        |object MissionControl {
+        |    fun countdown(from: Int = 10) = (from downTo 0).toList()
+        |}
+        |
+        |fun main() = Spaceship.prototype().launch()
+    """.trimMargin()
+
+    /** The Function List sheet over the editor. */
+    @Test fun functionList() {
+        useTheme(VortexVariant.DEEP_VORTEX)
+        SessionStore(ctx).save(listOf(doc(7, "Spaceship.kt", ship, Languages.KOTLIN, caret = 10)), 0)
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        shadowOf(activity).clickMenuItem(R.id.action_function_list)
+        repeat(8) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(150) }
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val root = activity.window.decorView
+        val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        root.draw(canvas)
+        dialog.window!!.decorView.draw(canvas)
+        File(File("build/screenshots").apply { mkdirs() }, "function_list.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        controller.pause().stop().destroy()
+    }
+
+    /**
+     * Writes the HTML pages the Compare, CSV and Export plugins show, with Deep Vortex colors,
+     * so they can be rendered in a real browser (tools/render_html_screens.js).
+     */
+    @Test @Config(qualifiers = "+night") fun pluginPages() {
+        val themed = android.view.ContextThemeWrapper(ctx, org.vortexnotepad.theme.R.style.Theme_Vortex)
+        val scheme = org.vortexnotepad.app.editor.EditorScheme.fromPalette("Deep Vortex", org.vortexnotepad.theme.VortexPalette.from(themed))
+        val colors = org.vortexnotepad.app.plugins.builtin.BuiltInPlugins.pageColors(scheme)
+        val out = File("build/screenshots").apply { mkdirs() }
+        val before = sample
+        val after = sample.replace("turns: Int = 3", "turns: Int = 5")
+            .replace("    // Each arm pulls tighter toward the core\n", "")
+            .replace("0.075", "0.05")
+            .replace("    println(\"Generated", "    log.info(\"spiral ready\")\n    println(\"Generated")
+        val diff = org.vortexnotepad.app.plugins.tools.DiffTools.diff(before, after)
+        File(out, "compare.html").writeText(
+            org.vortexnotepad.app.plugins.tools.MarkdownRenderer.page(
+                "Compare",
+                org.vortexnotepad.app.plugins.tools.DiffTools.sideBySideHtml(diff, "Orbit.kt (saved)", "Orbit.kt"),
+                colors, org.vortexnotepad.app.plugins.tools.DiffTools.CSS,
+            ),
+        )
+        val csv = "planet,type,moons,radius_km\nMercury,rocky,0,2439.7\nVenus,rocky,0,6051.8\nEarth,rocky,1,6371.0\n" +
+            "Mars,rocky,2,3389.5\nJupiter,gas giant,95,69911\nSaturn,gas giant,146,58232\nUranus,ice giant,28,25362\nNeptune,ice giant,16,24622\n"
+        File(out, "csv_table.html").writeText(
+            org.vortexnotepad.app.plugins.tools.MarkdownRenderer.page(
+                "planets.csv", org.vortexnotepad.app.plugins.tools.CsvTools.tableHtml(csv), colors, org.vortexnotepad.app.plugins.tools.CsvTools.CSS,
+            ),
+        )
+        File(out, "export.html").writeText(org.vortexnotepad.app.plugins.tools.SyntaxHtml.page(ship, Languages.KOTLIN, scheme, "Spaceship.kt"))
+    }
 }

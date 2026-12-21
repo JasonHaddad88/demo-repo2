@@ -86,8 +86,27 @@ class LanguagesTest {
     @Test fun detectsLanguageFromFileName() {
         assertEquals("kotlin", Languages.forFileName("Main.kt").id)
         assertEquals("cpp", Languages.forFileName("x.HPP").id)
-        assertEquals("sh", Languages.forFileName("Makefile").id)
+        assertEquals("makefile", Languages.forFileName("Makefile").id)
+        assertEquals("dockerfile", Languages.forFileName("Dockerfile").id)
+        assertEquals("dockerfile", Languages.forFileName("Dockerfile.dev").id)
+        assertEquals("ruby", Languages.forFileName("Gemfile").id)
+        assertEquals("groovy", Languages.forFileName("build.gradle").id)
+        assertEquals("toml", Languages.forFileName("Cargo.toml").id)
+        assertEquals("diff", Languages.forFileName("fix.patch").id)
+        assertEquals("ps1", Languages.forFileName("deploy.ps1").id)
         assertEquals("text", Languages.forFileName("README").id)
         assertEquals("md", Languages.forFileName("README.md").id)
+    }
+
+    @Test fun newLanguages() {
+        assertTrue(Token.ATTR to "\$name" in tokens("php", "<?php echo \$name; // hi"))
+        assertTrue(Token.TYPE to ":sym" in tokens("ruby", "puts :sym # c"))
+        assertTrue(Token.KEYWORD to "FROM" in tokens("dockerfile", "FROM alpine AS build\nRUN echo \${X}"))
+        assertTrue(Token.FUNCTION to "Get-ChildItem" in tokens("ps1", "Get-ChildItem -Path \$env:HOME"))
+        assertTrue(Token.TAG to "[server]" in tokens("toml", "[server]\nport = 8080"))
+        val diff = tokens("diff", "--- a/x\n+++ b/x\n@@ -1 +1 @@\n-old\n+new\n")
+        assertTrue(diff.toString(), Token.HEADING to "+++ b/x" in diff && Token.NUMBER to "-old" in diff && Token.STRING to "+new" in diff)
+        assertTrue(Token.FUNCTION to "build" in tokens("makefile", "CC := gcc\nbuild: main.o\n\t\$(CC) main.o"))
+        assertTrue(Token.STRING to "\"a,b\"" in tokens("csv", "\"a,b\",2"))
     }
 }

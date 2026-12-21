@@ -6,6 +6,10 @@
 |---|---|---|---|
 | <img src="docs/screenshot-dark.png" width="200"> | <img src="docs/screenshot-light.png" width="200"> | <img src="docs/screenshot-singularity.png" width="200"> | <img src="docs/screenshot-plugins.png" width="200"> |
 
+| Function List | Compare | CSV table view | Colored HTML / PDF export |
+|---|---|---|---|
+| <img src="docs/screenshot-function-list.png" width="200"> | <img src="docs/screenshot-compare.png" width="200"> | <img src="docs/screenshot-csv.png" width="200"> | <img src="docs/screenshot-export.png" width="200"> |
+
 ## About the "fork"
 
 Notepad++ is a Win32 application built on Scintilla and the Windows API, so its code can't
@@ -19,15 +23,23 @@ It does not use the Notepad++ name, logo or artwork.
 ## Features
 
 - **Tabs and session snapshot.** Every tab, including unsaved and untitled ones (`new 1`, `new 2`, …), is restored after the app restarts or is killed.
-- **Syntax highlighting** for Batch, C, C++, C#, CSS, Go, HTML, INI/Properties, Java, JavaScript, JSON,
-  Kotlin, Lua, Markdown, Python, Rust, Shell, SQL, TypeScript, XML and YAML. The language is detected from the file extension and can be changed from the **Language** menu.
+- **Syntax highlighting** for 34 languages: Batch, C, C++, C#, CSS, CSV/TSV, Dart, Diff/Patch, Dockerfile, Go,
+  Groovy/Gradle, HTML, INI/Properties, Java, JavaScript, JSON, Kotlin, Lua, Makefile, Markdown, Perl, PHP,
+  PowerShell, Python, R, Ruby, Rust, Shell, SQL, Swift, TOML, TypeScript, XML and YAML. The language is detected
+  from the file name (including `Makefile`, `Dockerfile`, `Gemfile`, `Jenkinsfile`) and can be changed from the **Language** menu.
+- **Function List**: classes, functions, sections and headings of the current file, with a filter. Tap one to jump to it.
+- **Toggle comment** (line or block, using each language's comment syntax), **move lines up and down**, and
+  **auto-closing brackets and quotes** (with step-over and pair delete). Pressing Enter between `{}` opens an indented block.
+- **Find All in Current Document**: every match with its line, as a tappable list.
+- **Recent files**, **Share**, and **Print / Save as PDF** with syntax colors and line numbers.
 - **Editor**: line-number gutter, current-line glow, word wrap, pinch-to-zoom, auto-indent, Tab and Shift+Tab for block indent and outdent.
 - **Find / Replace** with match case, whole word, regular expressions and Replace All.
 - **Encodings**: auto-detects UTF-8, UTF-8-BOM, UTF-16 LE/BE (BOM) and ANSI (Windows-1252), and can convert between them.
 - **EOL conversion**: CRLF / LF / CR. The original line endings are kept on save.
 - **Line operations**: duplicate, delete, UPPER/lower case, trim trailing whitespace, go to line.
 - **Plugins**:
-  - Built-in Markdown Viewer, XML Tools, JSON Tools and Text Tools.
+  - 12 built-in plugins: Markdown Viewer, XML Tools, JSON Tools, Text Tools, Compare, CSV Tools, Change Case,
+    Converter, Generators, Code Alignment, Hex Viewer and Export.
   - Installable Notepad++ User Defined Languages and themes (`.xml`), Vortex plugin manifests (`.json`) and Markdown snippet packs (`.md`).
   - See [docs/PLUGINS.md](docs/PLUGINS.md).
 - **Four themes**: Deep Vortex (dark), Event Horizon (light), Singularity (all-black for OLED screens) and System. Editor color schemes can also come from plugins.
@@ -48,6 +60,9 @@ It does not use the Notepad++ name, logo or artwork.
 | Ctrl+Tab | Next tab | Ctrl+Shift+L | Delete line |
 | Ctrl+Z / Ctrl+Y | Undo / Redo | Ctrl+U / Ctrl+Shift+U | lower / UPPER case |
 | Ctrl+ + / − / 0 | Zoom in / out / reset | Tab / Shift+Tab | Indent / outdent |
+| Ctrl+Q | Toggle comment | Ctrl+Shift+Q | Toggle block comment |
+| Ctrl+Shift+↑ / ↓ | Move line up / down | Ctrl+Shift+O | Function List |
+| Ctrl+Shift+F | Find all | Ctrl+P | Print / Save as PDF |
 | Ctrl+Shift+P | Plugins palette | | |
 
 ## The Vortex theme
@@ -90,6 +105,8 @@ app/src/main/java/org/vortexnotepad/app/
 ├── editor/Highlighter.kt    background tokenizer and viewport-only span application
 ├── editor/Languages.kt      language definitions (ordered regex rules)
 ├── editor/EditorScheme.kt   editor colors (from the theme or a plugin)
+├── editor/EditOps.kt        toggle comment, move lines, auto-close rules
+├── editor/Symbols.kt        Function List scanner
 ├── editor/EditHistory.kt    coalescing per-tab undo/redo
 ├── io/TextCodec.kt          encoding + EOL detection/conversion
 ├── model/                   Document, SessionStore (session snapshot)
@@ -99,9 +116,11 @@ vortex-theme/                shared Vortex theme library (themes, palettes, draw
 themes/notepad++/            Vortex themes for Notepad++ on Windows
 examples/plugins/            example .xml / .json / .md plugins
 tools/gen_npp_themes.py      regenerates themes/notepad++ from the library colors
+tools/render_html_screens.js renders plugin pages from the screenshot test in a real browser
 ```
 
-Adding a language means adding one `Language(...)` entry to `Languages.kt` and listing it in `ALL`.
+Adding a language means adding one `Language(...)` entry to `Languages.kt` and listing it in `ALL`. That entry holds its
+highlighting rules, its comment syntax and its Function List rules.
 
 ## License
 

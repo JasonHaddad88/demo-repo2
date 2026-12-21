@@ -88,30 +88,46 @@
             android:text="@string/replace_all" />
     </LinearLayout>
 
-    <com.google.android.material.chip.ChipGroup
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingBottom="2dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/opt_case"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
+        <com.google.android.material.chip.ChipGroup
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="@string/match_case_label" />
+            android:layout_weight="1"
+            android:paddingBottom="2dp">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/opt_word"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/whole_word_label" />
+            <com.google.android.material.chip.Chip
+                android:id="@+id/opt_case"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/match_case_label" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/opt_regex"
-            style="@style/Widget.Material3.Chip.Filter"
+            <com.google.android.material.chip.Chip
+                android:id="@+id/opt_word"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/whole_word_label" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/opt_regex"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/regex_label" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <Button
+            android:id="@+id/find_all"
+            style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/regex_label" />
-    </com.google.android.material.chip.ChipGroup>
+            android:layout_height="40dp"
+            android:minWidth="0dp"
+            android:text="@string/find_all" />
+    </LinearLayout>
 </LinearLayout>

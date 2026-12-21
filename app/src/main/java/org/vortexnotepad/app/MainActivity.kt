@@ -39,6 +39,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import org.vortexnotepad.app.editor.CodeEditText
+import org.vortexnotepad.app.editor.CodeSymbol
+import org.vortexnotepad.app.editor.EditOps
+import org.vortexnotepad.app.editor.SymbolKind
+import org.vortexnotepad.app.editor.SymbolScanner
+import org.vortexnotepad.app.editor.TextEdit
+import org.vortexnotepad.app.plugins.OpenDocument
+import org.vortexnotepad.app.plugins.builtin.MorePlugins
 import org.vortexnotepad.app.editor.EditorScheme
 import org.vortexnotepad.app.plugins.PluginCommand
 import org.vortexnotepad.app.plugins.PluginHost
@@ -95,6 +102,13 @@ class MainActivity : AppCompatActivity() {
     private var selectingTab = false
     private var pendingBefore = ""
     private var autoIndentAt = -1
+    private var autoClose = true
+    /** Offset of the closing bracket/quote we inserted automatically, or -1. */
+    private var pendingCloser = -1
+    /** Work decided in onTextChanged and done in afterTextChanged (auto-close / overtype). */
+    private var autoAction: ((Editable) -> Unit)? = null
+    private var internalEdit = false
+    private var printWebView: android.webkit.WebView? = null
     private var afterSave: (() -> Unit)? = null
     private var saveAsTarget: Document? = null
     private val numberFormat = NumberFormat.getIntegerInstance()
@@ -111,6 +125,7 @@ class MainActivity : AppCompatActivity() {
         takePermission(uri)
         doc.uri = uri
         doc.name = displayName(uri) ?: doc.name
+        rememberRecent(uri, doc.name)
         if (doc.language == Languages.PLAIN) {
             doc.language = Languages.forFileName(doc.name)
             if (doc === current) highlighter.language = doc.language
@@ -198,6 +213,7 @@ class MainActivity : AppCompatActivity() {
         editor.setTextSizeSp(prefs.getFloat("textSize", DEFAULT_TEXT_SP))
         editor.wordWrap = prefs.getBoolean("wordWrap", false)
         editor.showLineNumbers = prefs.getBoolean("lineNumbers", true)
+        autoClose = prefs.getBoolean("autoClose", true)
         editor.onZoomChanged = { sp -> prefs.edit().putFloat("textSize", sp).apply() }
         editor.onCaretChanged = { _, _ -> updateStatus() }
 
@@ -215,7 +231,9 @@ class MainActivity : AppCompatActivity() {
                 val doc = current ?: return
                 val inserted = s.subSequence(start, start + count).toString()
                 doc.history.record(start, pendingBefore, inserted)
-                autoIndentAt = if (!doc.history.applying && inserted == "\n" && pendingBefore.isEmpty()) start + 1 else -1
+                val user = !doc.history.applying && !internalEdit
+                autoIndentAt = if (user && inserted == "\n" && pendingBefore.isEmpty()) start + 1 else -1
+                if (user) planAutoClose(s, start, before, count) else if (!internalEdit) pendingCloser = -1
                 if (!doc.dirty) { doc.dirty = true; refreshTab(doc) }
             }
 
@@ -224,16 +242,76 @@ class MainActivity : AppCompatActivity() {
                 highlighter.onTextEdited()
                 val at = autoIndentAt
                 autoIndentAt = -1
+                autoAction?.let { action ->
+                    autoAction = null
+                    internalEdit = true
+                    try { action(s) } finally { internalEdit = false }
+                }
                 if (at > 0 && at <= s.length) {
-                    var ls = at - 1
-                    while (ls > 0 && s[ls - 1] != '\n') ls--
-                    var le = ls
-                    while (le < at - 1 && (s[le] == ' ' || s[le] == '\t')) le++
-                    if (le > ls) s.insert(at, s.subSequence(ls, le).toString())
+                    pendingCloser = -1
+                    internalEdit = true
+                    try { autoIndent(s, at) } finally { internalEdit = false }
                 }
                 updateStatus()
             }
         })
+    }
+
+    /**
+     * Auto-closing brackets and quotes: typing `(` adds `)`, typing `)` right before an
+     * auto-inserted `)` steps over it, and Backspace on an empty pair removes both.
+     */
+    private fun planAutoClose(s: CharSequence, start: Int, before: Int, count: Int) {
+        val prevCloser = pendingCloser
+        pendingCloser = -1
+        if (!autoClose) return
+        // A single typed character (possibly committed over an IME composition of the same prefix).
+        if (count == before + 1 && s.subSequence(start, start + before).toString() == pendingBefore) {
+            val at = start + count - 1
+            val c = s[at]
+            if (c in EditOps.CLOSERS && prevCloser == at && at + 1 < s.length && s[at + 1] == c) {
+                autoAction = { t -> t.delete(at + 1, at + 2) }
+                return
+            }
+            val closer = EditOps.autoCloser(c, if (at > 0) s[at - 1] else null, if (at + 1 < s.length) s[at + 1] else null)
+            if (closer != null) {
+                autoAction = { t ->
+                    t.insert(at + 1, closer.toString())
+                    editor.setSelection(at + 1)
+                    pendingCloser = at + 1
+                }
+                return
+            }
+            if (prevCloser >= at) pendingCloser = prevCloser + 1 // typing inside the pair
+            return
+        }
+        // Backspace on the opening half of an empty auto-closed pair.
+        if (before == 1 && count == 0 && prevCloser == start + 1 && start < s.length) {
+            val opener = pendingBefore.firstOrNull()
+            if (opener != null && EditOps.autoCloser(opener, null, null) == s[start]) {
+                autoAction = { t -> t.delete(start, start + 1) }
+            }
+        }
+    }
+
+    /** Copies the previous line's indentation; adds a level after `{`, `[`, `(` (and `:` in Python). */
+    private fun autoIndent(s: Editable, at: Int) {
+        var ls = at - 1
+        while (ls > 0 && s[ls - 1] != '\n') ls--
+        var le = ls
+        while (le < at - 1 && (s[le] == ' ' || s[le] == '\t')) le++
+        val ws = s.subSequence(ls, le).toString()
+        val prev = if (at >= 2) s[at - 2] else '\n'
+        val next = if (at < s.length) s[at] else '\n'
+        val opens = prev == '{' || prev == '[' || prev == '(' || (prev == ':' && current?.language?.id == Languages.PYTHON.id)
+        when {
+            opens && EditOps.autoCloser(prev, null, null) == next -> {
+                s.insert(at, ws + INDENT + "\n" + ws)
+                editor.setSelection(at + ws.length + INDENT.length)
+            }
+            opens -> s.insert(at, ws + INDENT)
+            ws.isNotEmpty() -> s.insert(at, ws)
+        }
     }
 
     /** Editor colors: the active Vortex theme, or a plugin-provided scheme layered on top of it. */
@@ -254,6 +332,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadIntoEditor(doc: Document) {
+        pendingCloser = -1
+        autoAction = null
         loading = true
         editor.setText(doc.text)
         loading = false
@@ -431,6 +511,7 @@ class MainActivity : AppCompatActivity() {
                 addTab(doc)
                 selectDoc(doc)
                 pristine?.let { removeDocument(it) }
+                rememberRecent(uri, name)
             }.onFailure { toast(getString(R.string.open_failed, it.message ?: it.javaClass.simpleName)) }
         }
     }
@@ -558,6 +639,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<ImageButton>(R.id.find_close).setOnClickListener { hideFindBar() }
         findViewById<View>(R.id.replace_one).setOnClickListener { replaceOne() }
         findViewById<View>(R.id.replace_all).setOnClickListener { replaceAll() }
+        findViewById<View>(R.id.find_all).setOnClickListener { findAll() }
         findInput.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) { find(true); true } else false
         }
@@ -712,6 +794,253 @@ class MainActivity : AppCompatActivity() {
         editor.setSelection(a, a + out.length)
     }
 
+    private fun applyEdit(e: TextEdit?) {
+        e ?: return
+        val t = editor.text ?: return
+        t.replace(e.start, e.end, e.text)
+        editor.setSelection(e.selStart.coerceIn(0, t.length), e.selEnd.coerceIn(0, t.length))
+    }
+
+    private fun toggleComment(block: Boolean) {
+        val doc = current ?: return
+        val text = editor.text?.toString() ?: return
+        val lang = doc.language
+        val a = editor.selectionStart.coerceAtLeast(0)
+        val b = editor.selectionEnd.coerceAtLeast(0)
+        val edit = if (block) {
+            lang.blockComment?.let { EditOps.toggleBlockComment(text, a, b, it.first, it.second) }
+                ?: lang.lineComment?.let { EditOps.toggleLineComment(text, a, b, it) }
+        } else EditOps.toggleComment(text, a, b, lang)
+        if (edit == null) toast(getString(R.string.no_comment_syntax, lang.displayName)) else applyEdit(edit)
+    }
+
+    private fun moveLines(up: Boolean) {
+        val text = editor.text?.toString() ?: return
+        applyEdit(EditOps.moveLines(text, editor.selectionStart.coerceAtLeast(0), editor.selectionEnd.coerceAtLeast(0), up))
+    }
+
+    // ---- Lists (Function List, Find All) -------------------------------------------------------
+    /** A bottom sheet with an optional filter box over a long, tappable list. */
+    private fun <T> showListSheet(
+        title: String,
+        items: List<T>,
+        label: (T) -> CharSequence,
+        filterText: ((T) -> String)?,
+        onPick: (T) -> Unit,
+    ) {
+        val sheet = BottomSheetDialog(this)
+        val d = resources.displayMetrics.density
+        val accent = com.google.android.material.color.MaterialColors.getColor(editor, androidx.appcompat.R.attr.colorPrimary)
+        val rowBg = android.util.TypedValue().also { theme.resolveAttribute(android.R.attr.selectableItemBackground, it, true) }.resourceId
+        var shown = items
+        val adapter = object : android.widget.BaseAdapter() {
+            override fun getCount() = shown.size
+            override fun getItem(position: Int) = shown[position]
+            override fun getItemId(position: Int) = position.toLong()
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val tv = (convertView as? TextView) ?: TextView(this@MainActivity).apply {
+                    setPadding((20 * d).toInt(), (9 * d).toInt(), (20 * d).toInt(), (9 * d).toInt())
+                    typeface = android.graphics.Typeface.MONOSPACE
+                    textSize = 14f
+                    setBackgroundResource(rowBg)
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                }
+                tv.text = label(shown[position])
+                return tv
+            }
+        }
+        val list = android.widget.ListView(this).apply {
+            this.adapter = adapter
+            divider = null
+            isNestedScrollingEnabled = true
+            setOnItemClickListener { _, _, pos, _ -> sheet.dismiss(); onPick(shown[pos]) }
+        }
+        val root = android.widget.LinearLayout(this).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        root.addView(TextView(this).apply {
+            text = title
+            setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_TitleMedium)
+            setTextColor(accent)
+            setPadding((20 * d).toInt(), (16 * d).toInt(), (20 * d).toInt(), (6 * d).toInt())
+        })
+        if (filterText != null && items.size > 8) {
+            root.addView(EditText(this).apply {
+                hint = getString(R.string.filter_hint)
+                isSingleLine = true
+                importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+                addTextChangedListener(object : TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                    override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                    override fun afterTextChanged(s: Editable?) {
+                        val q = s.toString().trim()
+                        shown = if (q.isEmpty()) items else items.filter { filterText(it).contains(q, ignoreCase = true) }
+                        adapter.notifyDataSetChanged()
+                    }
+                })
+            }, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = (16 * d).toInt(); marginEnd = (16 * d).toInt()
+            })
+        }
+        root.addView(list, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels * 0.6f).toInt()))
+        // Keep the keyboard down until the user taps the filter box.
+        root.isFocusableInTouchMode = true
+        root.requestFocus()
+        sheet.setContentView(root)
+        sheet.behavior.peekHeight = (resources.displayMetrics.heightPixels * 0.6f).toInt()
+        sheet.show()
+    }
+
+    private fun showFunctionList() {
+        val doc = current ?: return
+        val text = editor.text?.toString() ?: return
+        val lang = doc.language
+        lifecycleScope.launch {
+            val symbols = withContext(Dispatchers.Default) { runCatching { SymbolScanner.scan(text, lang) }.getOrDefault(emptyList()) }
+            if (symbols.isEmpty()) {
+                toast(getString(R.string.no_symbols, lang.displayName))
+                return@launch
+            }
+            showListSheet(
+                getString(R.string.action_function_list) + " · " + doc.name,
+                symbols,
+                label = { sym -> symbolLabel(sym) },
+                filterText = { it.name },
+            ) { sym -> selectRange(sym.offset, sym.offset + sym.name.length.coerceAtMost(text.length - sym.offset)) }
+        }
+    }
+
+    private fun symbolLabel(sym: CodeSymbol): CharSequence {
+        val (glyph, token) = when (sym.kind) {
+            SymbolKind.CLASS -> "◆" to Token.TYPE
+            SymbolKind.FUNCTION -> "ƒ" to Token.FUNCTION
+            SymbolKind.SECTION -> "§" to Token.TAG
+            SymbolKind.HEADING -> "#" to Token.HEADING
+            SymbolKind.VARIABLE -> "•" to Token.ATTR
+        }
+        val sb = android.text.SpannableStringBuilder("  ".repeat(sym.depth))
+        val s0 = sb.length
+        sb.append(glyph).append(' ')
+        sb.setSpan(android.text.style.ForegroundColorSpan(scheme.color(token)), s0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        sb.append(sym.name)
+        val s1 = sb.length
+        sb.append("  :").append(sym.line.toString())
+        sb.setSpan(android.text.style.ForegroundColorSpan(scheme.gutterText), s1, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sb
+    }
+
+    private fun selectRange(start: Int, end: Int) {
+        val len = editor.text?.length ?: return
+        editor.requestFocus()
+        editor.setSelection(start.coerceIn(0, len), end.coerceIn(0, len))
+        editor.post { editor.bringPointIntoView(end.coerceIn(0, len)) }
+    }
+
+    private data class Hit(val start: Int, val end: Int, val line: Int, val lineText: String, val col: Int)
+
+    /** Find All in Current Document: every match with its line, in a tappable list. */
+    private fun findAll() {
+        val re = buildRegex() ?: return
+        val text = editor.text?.toString() ?: return
+        val query = findInput.text.toString()
+        lifecycleScope.launch {
+            val hits = withContext(Dispatchers.Default) {
+                val out = ArrayList<Hit>()
+                var line = 1
+                var pos = 0
+                var lineStart = 0
+                for (m in re.findAll(text)) {
+                    if (m.value.isEmpty()) continue
+                    while (pos < m.range.first) {
+                        if (text[pos] == '\n') { line++; lineStart = pos + 1 }
+                        pos++
+                    }
+                    var le = text.indexOf('\n', lineStart)
+                    if (le < 0) le = text.length
+                    out += Hit(m.range.first, m.range.last + 1, line, text.substring(lineStart, le), m.range.first - lineStart)
+                    if (out.size >= 10_000) break
+                }
+                out
+            }
+            if (hits.isEmpty()) { toast(getString(R.string.not_found, query)); return@launch }
+            val width = hits.last().line.toString().length
+            showListSheet(
+                getString(R.string.find_all_title, hits.size, query),
+                hits,
+                label = { h ->
+                    val shownFrom = (h.col - 30).coerceAtLeast(0)
+                    val snippet = h.lineText.substring(shownFrom).take(160)
+                    val prefix = h.line.toString().padStart(width) + "  " + (if (shownFrom > 0) "…" else "")
+                    val sb = android.text.SpannableStringBuilder(prefix + snippet)
+                    sb.setSpan(android.text.style.ForegroundColorSpan(scheme.gutterText), 0, prefix.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    val ms = prefix.length + (h.col - shownFrom)
+                    val me = (ms + (h.end - h.start)).coerceAtMost(sb.length)
+                    if (ms < me) {
+                        sb.setSpan(android.text.style.BackgroundColorSpan(scheme.selection), ms, me, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        sb.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), ms, me, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    }
+                    sb
+                },
+                filterText = { it.lineText },
+            ) { h -> selectRange(h.start, h.end) }
+        }
+    }
+
+    // ---- Recent files, sharing, printing ------------------------------------------------------
+    private fun recentList(): List<Pair<String, String>> = runCatching {
+        val arr = org.json.JSONArray(prefs.getString("recent", "[]"))
+        (0 until arr.length()).map { arr.getJSONObject(it).let { o -> o.getString("uri") to o.getString("name") } }
+    }.getOrDefault(emptyList())
+
+    private fun saveRecent(list: List<Pair<String, String>>) {
+        val arr = org.json.JSONArray()
+        list.take(15).forEach { (u, n) -> arr.put(org.json.JSONObject().put("uri", u).put("name", n)) }
+        prefs.edit().putString("recent", arr.toString()).apply()
+    }
+
+    /** Only files we hold a lasting permission for can be reopened later. */
+    private fun rememberRecent(uri: Uri, name: String) {
+        val persisted = runCatching { contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission } }.getOrDefault(false)
+        if (!persisted) return
+        saveRecent(listOf(uri.toString() to name) + recentList().filter { it.first != uri.toString() })
+    }
+
+    private fun showRecentFiles() {
+        val recent = recentList()
+        if (recent.isEmpty()) { toast(getString(R.string.recent_empty)); return }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.action_recent)
+            .setItems(recent.map { it.second }.toTypedArray()) { _, i ->
+                val uri = Uri.parse(recent[i].first)
+                val ok = runCatching { contentResolver.persistedUriPermissions.any { it.uri == uri } }.getOrDefault(false)
+                if (ok) openUri(uri, persist = false)
+                else {
+                    toast(getString(R.string.recent_gone, recent[i].second))
+                    saveRecent(recent.filterIndexed { j, _ -> j != i })
+                }
+            }
+            .setNeutralButton(R.string.recent_clear) { _, _ -> saveRecent(emptyList()) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun shareCurrent() {
+        captureEditorState()
+        val doc = current ?: return
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TITLE, doc.name).putExtra(Intent.EXTRA_SUBJECT, doc.name)
+        when {
+            doc.uri != null && !doc.dirty -> send.putExtra(Intent.EXTRA_STREAM, doc.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            doc.text.length <= 200_000 -> send.putExtra(Intent.EXTRA_TEXT, doc.text)
+            else -> { toast(getString(R.string.share_too_large)); return }
+        }
+        runCatching { startActivity(Intent.createChooser(send, getString(R.string.share_chooser, doc.name))) }
+            .onFailure { toast(it.message ?: it.javaClass.simpleName) }
+    }
+
+    private fun printCurrent() {
+        captureEditorState()
+        guarded { pluginHost.print(current?.name ?: "document", MorePlugins.colored(pluginHost)) }
+    }
+
     private fun goToLineDialog() {
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -770,6 +1099,7 @@ class MainActivity : AppCompatActivity() {
         val doc = current ?: return super.onPrepareOptionsMenu(menu)
         menu.findItem(R.id.action_word_wrap)?.isChecked = editor.wordWrap
         menu.findItem(R.id.action_line_numbers)?.isChecked = editor.showLineNumbers
+        menu.findItem(R.id.action_auto_close)?.isChecked = autoClose
         menu.findItem(LANG_ID_BASE + Languages.all.indexOfFirst { it.id == doc.language.id })?.isChecked = true
         menu.findItem(ENC_ID_BASE + doc.encoding.ordinal)?.isChecked = true
         menu.findItem(when (doc.eol) { Eol.CRLF -> R.id.eol_crlf; Eol.LF -> R.id.eol_lf; Eol.CR -> R.id.eol_cr })?.isChecked = true
@@ -811,6 +1141,18 @@ class MainActivity : AppCompatActivity() {
         }
         when (id) {
             R.id.action_plugins -> showPluginsSheet()
+            R.id.action_function_list -> showFunctionList()
+            R.id.action_recent -> showRecentFiles()
+            R.id.action_share -> shareCurrent()
+            R.id.action_print -> printCurrent()
+            R.id.action_toggle_comment -> toggleComment(block = false)
+            R.id.action_toggle_block_comment -> toggleComment(block = true)
+            R.id.action_move_up -> moveLines(up = true)
+            R.id.action_move_down -> moveLines(up = false)
+            R.id.action_auto_close -> {
+                autoClose = !autoClose
+                prefs.edit().putBoolean("autoClose", autoClose).apply()
+            }
             R.id.action_plugin_manager -> startActivity(Intent(this, PluginManagerActivity::class.java))
             R.id.action_new -> newDocument()
             R.id.action_open, R.id.action_open_quick -> openLauncher.launch(arrayOf("text/*", "application/*"))
@@ -954,6 +1296,67 @@ class MainActivity : AppCompatActivity() {
             input.requestFocus()
         }
         override fun toast(message: String) = this@MainActivity.toast(message)
+
+        override fun otherDocuments(): List<OpenDocument> {
+            captureEditorState()
+            return docs.filter { it !== current }.map { OpenDocument(it.name, it.text) }
+        }
+
+        override fun choose(title: String, items: List<String>, onChoice: (Int) -> Unit) {
+            MaterialAlertDialogBuilder(this@MainActivity)
+                .setTitle(title)
+                .setItems(items.toTypedArray()) { _, i -> guarded { onChoice(i) } }
+                .setNegativeButton(R.string.cancel, null)
+                .show()
+        }
+
+        override fun clipboardText(): String? =
+            getSystemService(android.content.ClipboardManager::class.java)?.primaryClip
+                ?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this@MainActivity)?.toString()
+
+        override fun copyToClipboard(label: String, text: String, html: String?) {
+            val clip = if (html != null) android.content.ClipData.newHtmlText(label, text, html)
+            else android.content.ClipData.newPlainText(label, text)
+            getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(clip)
+        }
+
+        override fun loadSavedText(onResult: (String?) -> Unit) {
+            val uri = current?.uri ?: return onResult(null)
+            lifecycleScope.launch {
+                val text = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching null
+                        if (bytes.size > MAX_FILE_BYTES) null else TextCodec.decode(bytes).text
+                    }.getOrNull()
+                }
+                guarded { onResult(text) }
+            }
+        }
+
+        override fun encodedBytes(): ByteArray {
+            val doc = current ?: return ByteArray(0)
+            return TextCodec.encode(text(), doc.encoding, doc.eol)
+        }
+
+        override val encodingLabel get() = current?.let { "${it.encoding.label} · ${it.eol.label}" } ?: ""
+
+        override fun print(title: String, html: String) {
+            val pm = getSystemService(android.print.PrintManager::class.java) ?: return
+            val web = android.webkit.WebView(this@MainActivity)
+            web.settings.javaScriptEnabled = false
+            web.settings.allowFileAccess = false
+            web.webViewClient = object : android.webkit.WebViewClient() {
+                private var done = false
+                override fun onPageFinished(view: android.webkit.WebView, url: String?) {
+                    if (done) return
+                    done = true
+                    pm.print("Vortex Notepad – $title", view.createPrintDocumentAdapter(title), android.print.PrintAttributes.Builder().build())
+                    printWebView = null
+                }
+            }
+            printWebView = web // keep it alive until the page is laid out
+            web.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        }
     }
 
     private fun guarded(block: () -> Unit) {
@@ -1039,12 +1442,19 @@ class MainActivity : AppCompatActivity() {
                 ctrl && event.keyCode == KeyEvent.KEYCODE_S && shift -> { saveAll(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_S -> { current?.let { saveDocument(it) }; true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_N -> { newDocument(); true }
-                ctrl && event.keyCode == KeyEvent.KEYCODE_O -> { openLauncher.launch(arrayOf("text/*", "application/*")); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_W -> { current?.let { closeDocument(it) }; true }
-                ctrl && event.keyCode == KeyEvent.KEYCODE_F -> { showFindBar(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_H -> { showFindBar(); replaceInput.requestFocus(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_G -> { goToLineDialog(); true }
                 ctrl && shift && event.keyCode == KeyEvent.KEYCODE_P -> { showPluginsSheet(); true }
+                ctrl && event.keyCode == KeyEvent.KEYCODE_P -> { printCurrent(); true }
+                ctrl && shift && event.keyCode == KeyEvent.KEYCODE_O -> { showFunctionList(); true }
+                ctrl && shift && event.keyCode == KeyEvent.KEYCODE_F -> { showFindBar(); findAll(); true }
+                ctrl && shift && event.keyCode == KeyEvent.KEYCODE_Q -> { toggleComment(block = true); true }
+                ctrl && event.keyCode == KeyEvent.KEYCODE_Q -> { toggleComment(block = false); true }
+                ctrl && shift && event.keyCode == KeyEvent.KEYCODE_DPAD_UP -> { moveLines(up = true); true }
+                ctrl && shift && event.keyCode == KeyEvent.KEYCODE_DPAD_DOWN -> { moveLines(up = false); true }
+                ctrl && event.keyCode == KeyEvent.KEYCODE_F -> { showFindBar(); true }
+                ctrl && event.keyCode == KeyEvent.KEYCODE_O -> { openLauncher.launch(arrayOf("text/*", "application/*")); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_Z && shift -> { redo(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_Z -> { undo(); true }
                 ctrl && event.keyCode == KeyEvent.KEYCODE_Y -> { redo(); true }

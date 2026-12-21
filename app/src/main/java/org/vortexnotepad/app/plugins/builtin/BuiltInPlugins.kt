@@ -23,12 +23,13 @@ import java.util.Date
  */
 object BuiltInPlugins {
 
-    fun all(): List<Plugin> = listOf(markdownViewer(), xmlTools(), jsonTools(), textTools())
+    fun all(): List<Plugin> = listOf(markdownViewer(), xmlTools(), jsonTools(), textTools()) + MorePlugins.all()
 
     private const val AUTHOR = "Vortex Notepad"
 
-    fun pageColors(host: PluginHost): MarkdownRenderer.PageColors {
-        val s = host.scheme
+    fun pageColors(host: PluginHost): MarkdownRenderer.PageColors = pageColors(host.scheme)
+
+    fun pageColors(s: org.vortexnotepad.app.editor.EditorScheme): MarkdownRenderer.PageColors {
         fun css(c: Int) = VortexPalette.css(c)
         return MarkdownRenderer.PageColors(
             background = css(s.background),
@@ -128,14 +129,21 @@ object BuiltInPlugins {
         kind = PluginKind.BUILT_IN,
         version = "1.0",
         author = AUTHOR,
-        description = "Sort and clean up lines, Base64/URL encode and decode, hashes and document statistics. " +
+        description = "Sort (A→Z, natural, by length), shuffle, dedupe, number and clean up lines, Base64/URL encode and decode, " +
+            "hashes, statistics and word frequency. " +
             "Works on the selection, or the whole document when nothing is selected.",
         commands = listOf(
             PluginCommand("Sort lines A → Z") { h -> h.transformSelectionOrAll { TextTools.sortLines(it) } },
             PluginCommand("Sort lines Z → A") { h -> h.transformSelectionOrAll { TextTools.sortLines(it, descending = true) } },
             PluginCommand("Remove duplicate lines") { h -> h.transformSelectionOrAll(TextTools::uniqueLines) },
             PluginCommand("Remove empty lines") { h -> h.transformSelectionOrAll(TextTools::removeEmptyLines) },
+            PluginCommand("Sort lines naturally (2 < 10)") { h -> h.transformSelectionOrAll(TextTools::sortLinesNatural) },
+            PluginCommand("Sort lines by length") { h -> h.transformSelectionOrAll(TextTools::sortLinesByLength) },
+            PluginCommand("Shuffle lines") { h -> h.transformSelectionOrAll { TextTools.shuffleLines(it) } },
             PluginCommand("Reverse line order") { h -> h.transformSelectionOrAll(TextTools::reverseLines) },
+            PluginCommand("Collapse blank lines") { h -> h.transformSelectionOrAll(TextTools::collapseBlankLines) },
+            PluginCommand("Trim leading and trailing spaces") { h -> h.transformSelectionOrAll(TextTools::trimBothEnds) },
+            PluginCommand("Number lines") { h -> h.transformSelectionOrAll(TextTools::numberLines) },
             PluginCommand("Join lines") { h -> h.transformSelectionOrAll(TextTools::joinLines) },
             PluginCommand("Base64 encode") { h -> h.transformSelectionOrAll(TextTools::base64Encode) },
             PluginCommand("Base64 decode") { h -> h.transformSelectionOrAll(TextTools::base64Decode) },
@@ -155,6 +163,14 @@ object BuiltInPlugins {
                     "Statistics",
                     "Characters: ${st.characters}\nCharacters (no spaces): ${st.charactersNoSpaces}\n" +
                         "Words: ${st.words}\nLines: ${st.lines}\nParagraphs: ${st.paragraphs}",
+                )
+            },
+            PluginCommand("Word frequency") { h ->
+                val top = TextTools.wordFrequency(h.selectedText().ifEmpty { h.text() })
+                h.showMessage(
+                    "Word frequency",
+                    if (top.isEmpty()) "No words" else top.joinToString("\n") { (w, n) -> "$n  $w" },
+                    copyable = true,
                 )
             },
             PluginCommand("Insert date / time") { h ->

@@ -27,7 +27,7 @@ object MarkdownRenderer {
     }
 
     /** A full standalone HTML page. Colors are CSS values (e.g. `#0E0C20`). */
-    fun page(title: String, body: String, colors: PageColors): String = """
+    fun page(title: String, body: String, colors: PageColors, extraCss: String = ""): String = """
         |<!DOCTYPE html><html><head><meta charset="utf-8">
         |<meta name="viewport" content="width=device-width, initial-scale=1">
         |<title>${escape(title)}</title><style>
@@ -44,6 +44,7 @@ object MarkdownRenderer {
         |li>p{margin:.2em 0} ul.task{list-style:none;padding-left:1.2em}
         |details{margin-left:.2em} summary{cursor:pointer} .ch{margin-left:1.2em;border-left:1px solid ${colors.border};padding-left:.6em}
         |.k{color:${colors.accent}} .s{color:${colors.string}} .n{color:${colors.number}} .w{color:${colors.heading}} .c,.b{color:${colors.muted}}
+        |$extraCss
         |</style></head><body>
         |$body
         |</body></html>

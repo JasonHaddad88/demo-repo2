@@ -19,15 +19,15 @@ class PluginRegistryTest {
 
     @Test fun installToggleAndRemove() {
         val reg = PluginRegistry.get(ApplicationProvider.getApplicationContext())
-        assertEquals(4, reg.builtIns.size)
+        assertEquals(12, reg.builtIns.size)
         val toml = example("TOML.udl.xml")
         val p = reg.install(toml.name, toml.readBytes())
-        assertEquals("toml", Languages.forFileName("Cargo.toml").extensions.single())
+        assertEquals(p.languages.single().id, Languages.forFileName("Cargo.toml").id) // plugins win over built-ins
         assertTrue(Languages.all.any { it.id == p.languages.single().id })
 
         reg.setEnabled(p, false)
         assertFalse(Languages.all.any { it.id == p.languages.single().id })
-        assertEquals(Languages.INI, Languages.forFileName("Cargo.toml"))
+        assertEquals(Languages.TOML, Languages.forFileName("Cargo.toml"))
         reg.setEnabled(p, true)
 
         // Reinstalling the same plugin replaces it instead of duplicating it.
@@ -36,6 +36,6 @@ class PluginRegistryTest {
 
         reg.remove(reg.installed.single())
         assertTrue(reg.installed.isEmpty())
-        assertEquals(Languages.INI, Languages.forFileName("Cargo.toml"))
+        assertEquals(Languages.TOML, Languages.forFileName("Cargo.toml"))
     }
 }

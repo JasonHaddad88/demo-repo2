@@ -91,7 +91,11 @@ object NppUdlLoader {
         if (ops.isNotEmpty()) rules += Token.OPERATOR to ops.distinct().sortedByDescending { it.length }.joinToString("|") { q(it) }
 
         return try {
-            Language("udl:" + slug(name), name, exts, rules)
+            Language(
+                "udl:" + slug(name), name, exts, rules,
+                lineComment = lineOpen.firstOrNull { it.isNotEmpty() },
+                blockComment = blockPairs.firstOrNull { it.first.isNotEmpty() && it.second.isNotEmpty() },
+            )
         } catch (e: Exception) {
             throw PluginException("Couldn't build highlighting for \"$name\": ${e.message}")
         }

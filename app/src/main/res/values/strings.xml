@@ -92,4 +92,24 @@
     <string name="plugins_intro">Install Notepad++ User Defined Languages and themes (.xml), Vortex plugins (.json) and snippet packs (.md). Windows Notepad++ plugins (.dll) are native Windows programs and can\'t run on Android; the built-in plugins below cover the most popular ones.</string>
     <string name="snippets_header">Snippets</string>
     <string name="no_plugin_commands">No plugin commands. Enable or install plugins in the Plugin Manager.</string>
+
+    <string name="action_toggle_comment">Toggle Comment</string>
+    <string name="action_toggle_block_comment">Toggle Block Comment</string>
+    <string name="action_move_up">Move Line Up</string>
+    <string name="action_move_down">Move Line Down</string>
+    <string name="action_function_list">Function List</string>
+    <string name="action_auto_close">Auto-close Brackets &amp; Quotes</string>
+    <string name="action_recent">Recent Files…</string>
+    <string name="action_share">Share…</string>
+    <string name="action_print">Print / Save as PDF…</string>
+    <string name="find_all">Find all</string>
+    <string name="find_all_title">%1$d matches for \"%2$s\"</string>
+    <string name="filter_hint">Filter</string>
+    <string name="no_symbols">No functions, classes or sections found in this %1$s document.</string>
+    <string name="no_comment_syntax">%1$s has no comment syntax</string>
+    <string name="recent_empty">No recent files yet</string>
+    <string name="recent_clear">Clear list</string>
+    <string name="recent_gone">%1$s is no longer available</string>
+    <string name="share_too_large">Save the file first to share something this large</string>
+    <string name="share_chooser">Share %1$s</string>
 </resources>

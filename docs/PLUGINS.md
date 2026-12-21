@@ -23,9 +23,21 @@ Vortex Notepad covers the same ground in two ways:
 | Markdown Viewer | Preview, Export as HTML | MarkdownViewer++ |
 | XML Tools | Pretty print, Linearize, Check XML syntax, Evaluate XPath… | XML Tools |
 | JSON Tools | Format, Minify, Validate, Tree view | JSTool / JSON Viewer |
-| Text Tools | Sort A→Z / Z→A, Remove duplicate / empty lines, Reverse, Join, Base64 and URL encode/decode, Hashes (MD5 / SHA-1 / SHA-256), Statistics, Insert date/time | TextFX, MIME Tools, Converter |
+| Text Tools | Sort A→Z / Z→A / naturally / by length, Shuffle, Remove duplicate / empty lines, Collapse blank lines, Trim, Number lines, Reverse, Join, Base64 and URL encode/decode, Hashes (MD5 / SHA-1 / SHA-256), Statistics, Word frequency, Insert date/time | TextFX, MIME Tools |
+| Compare | Compare with open tab…, Compare with clipboard, Compare with last save, Unified diff with open tab… | Compare |
+| CSV Tools | Table view, Align columns, Trim columns, Convert CSV → JSON, Convert JSON → CSV | CSV Lint, CSVQuery |
+| Change Case | UPPERCASE, lowercase, Title Case, Sentence case, iNVERT cASE, camelCase, PascalCase, snake_case, CONSTANT_CASE, kebab-case, dot.case | TextFX |
+| Converter | HTML encode/decode, Escape/Unescape string, Unicode escape/unescape, Text ↔ hex, Decode JWT, Number bases, Timestamp ↔ date | NppConverter, MIME Tools |
+| Generators | Insert UUID, random password, Lorem ipsum, Unix timestamp, ISO 8601 date-time | Various |
+| Code Alignment | Align on `=`, `:`, `,` or any token | Code alignment |
+| Hex Viewer | Hex view of the document's bytes, as they would be saved | HEX-Editor |
+| Export | Export as colored HTML, Copy as colored HTML, Print / Save as PDF | NppExport |
 
-A command works on the selection if there is one, otherwise on the whole document.
+A command works on the selection if there is one, otherwise on the whole document. Code Alignment works on the
+selected lines, or on the paragraph around the caret.
+
+Compare shows changes side by side on wide screens and stacked on phones. Changed characters are marked inside
+changed lines, and long unchanged stretches are folded.
 The Markdown preview escapes raw HTML, allows only `http`, `https`, `mailto`, `ftp` and relative links,
 and runs with JavaScript disabled.
 
@@ -75,6 +87,11 @@ The Vortex themes are also available for Notepad++ on Windows; see [themes/notep
     "name": "Log file",
     "extensions": ["log", "out"],
     "caseInsensitive": false,
+    "lineComment": "#",              // used by Toggle Comment (Ctrl+Q)
+    "blockComment": ["/*", "*/"],     // used by Toggle Block Comment (Ctrl+Shift+Q)
+    "symbols": [                      // Function List; capturing group 1 is the name
+      { "kind": "section", "pattern": "^#\\s*=+\\s*(.+?)\\s*=*$" }
+    ],
     "rules": [                        // earlier rules win
       { "token": "comment", "pattern": "^\\s*#.*" },
       { "token": "keyword", "pattern": "\\b(ERROR|FATAL)\\b" }
@@ -105,8 +122,16 @@ The Vortex themes are also available for Notepad++ on Windows; see [themes/notep
 The real file is plain JSON, without the `//` comments above. Notes on the fields:
 
 - **Tokens:** `keyword`, `type`, `string`, `number`, `comment`, `function`, `tag`, `attr` (or `attribute`), `operator`, `heading`.
-- **Actions:** `sortLines`, `sortLinesDesc`, `uniqueLines`, `removeEmptyLines`, `reverseLines`, `trimLines`, `joinLines`,
-  `uppercase`, `lowercase`, `base64Encode`, `base64Decode`, `urlEncode`, `urlDecode`.
+- **Actions:**
+  - Lines: `sortLines`, `sortLinesDesc`, `sortLinesNatural`, `sortLinesByLength`, `uniqueLines`, `removeEmptyLines`,
+    `collapseBlankLines`, `reverseLines`, `trimLines`, `trimBothEnds`, `numberLines`, `joinLines`
+  - Case: `uppercase`, `lowercase`, `titleCase`, `sentenceCase`, `invertCase`, `camelCase`, `pascalCase`, `snakeCase`,
+    `constantCase`, `kebabCase`
+  - Encoding: `base64Encode`, `base64Decode`, `urlEncode`, `urlDecode`, `htmlEncode`, `htmlDecode`, `stringEscape`,
+    `stringUnescape`, `unicodeEscape`, `unicodeUnescape`, `hexEncode`, `hexDecode`
+  - Formats: `formatJson`, `minifyJson`, `prettyPrintXml`, `linearizeXml`, `csvAlign`, `csvTrim`
+- **Symbol kinds:** `class`, `function`, `section`, `heading`, `variable`. Matches inside strings are ignored, and
+  so are matches inside comments, except for `section`.
 - **Colors:** `#RGB`, `#RRGGBB` or `#AARRGGBB`.
 - **Patterns:** Java regular expressions. Capturing groups are allowed; they are converted to non-capturing groups internally.
 

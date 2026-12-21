@@ -1,7 +1,9 @@
 <p>Vortex Notepad is a free and open-source text and source-code editor for Android, inspired by the classic Notepad++ workflow and dressed in the swirling <b>Vortex</b> theme.</p>
 <ul>
 <li>Tabbed editing with session restore: unsaved and untitled tabs survive restarts</li>
-<li>Syntax highlighting for 20+ languages (C, C++, C#, Java, Kotlin, JavaScript, TypeScript, Python, Go, Rust, Shell, Batch, SQL, JSON, YAML, XML, HTML, CSS, Markdown, INI, Lua)</li>
+<li>Syntax highlighting for 34 languages, including C, C++, C#, Java, Kotlin, Swift, Dart, JavaScript, TypeScript, Python, Go, Rust, PHP, Ruby, Perl, PowerShell, R, Shell, SQL, JSON, YAML, TOML, XML, HTML, CSS, Markdown, Dockerfile, Makefile, Diff and CSV</li>
+<li>Function List, toggle comment, move lines, auto-closing brackets and quotes</li>
+<li>Find All, recent files, share, and print / save as PDF with syntax colors</li>
 <li>Line numbers, current-line highlight, word wrap, pinch-to-zoom</li>
 <li>Find / Replace with match case, whole word and regular expressions</li>
 <li>Encoding detection and conversion (UTF-8, UTF-8 BOM, UTF-16 LE/BE, ANSI, ISO-8859-1)</li>
@@ -9,7 +11,7 @@
 <li>Coding key bar with Tab, brackets and symbols; auto-indent</li>
 <li>Notepad++-style hardware keyboard shortcuts</li>
 <li>Deep Vortex (dark), Event Horizon (light) and Singularity (all-black, OLED) themes</li>
-<li>Plugins: built-in Markdown Viewer, XML Tools, JSON Tools and Text Tools</li>
+<li>12 built-in plugins: Markdown Viewer, XML Tools, JSON Tools, Text Tools, Compare, CSV Tools, Change Case, Converter, Generators, Code Alignment, Hex Viewer and Export</li>
 <li>Installable plugins: Notepad++ User Defined Languages and themes (.xml), Vortex plugin manifests (.json) and Markdown snippet packs (.md)</li>
 <li>No ads, no tracking, no network permission</li>
 </ul>

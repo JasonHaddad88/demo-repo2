@@ -2,6 +2,8 @@ package org.vortexnotepad.app.plugins.loaders
 
 import org.vortexnotepad.app.editor.Language
 import org.vortexnotepad.app.editor.SchemeSpec
+import org.vortexnotepad.app.editor.SymbolKind
+import org.vortexnotepad.app.editor.SymbolRule
 import org.vortexnotepad.app.editor.Token
 import org.vortexnotepad.app.editor.parseHexColor
 import org.vortexnotepad.app.plugins.Plugin
@@ -12,7 +14,12 @@ import org.vortexnotepad.app.plugins.Snippet
 import org.vortexnotepad.app.plugins.tools.JsonNode
 import org.vortexnotepad.app.plugins.tools.JsonParser
 import org.vortexnotepad.app.plugins.tools.JsonSyntaxException
+import org.vortexnotepad.app.plugins.tools.CaseTools
+import org.vortexnotepad.app.plugins.tools.ConvertTools
+import org.vortexnotepad.app.plugins.tools.CsvTools
+import org.vortexnotepad.app.plugins.tools.JsonTools
 import org.vortexnotepad.app.plugins.tools.TextTools
+import org.vortexnotepad.app.plugins.tools.XmlTools
 import org.vortexnotepad.app.plugins.transformSelectionOrAll
 
 /**
@@ -35,6 +42,33 @@ object VortexJsonLoader {
         "base64Decode" to TextTools::base64Decode,
         "urlEncode" to TextTools::urlEncode,
         "urlDecode" to TextTools::urlDecode,
+        "sortLinesNatural" to TextTools::sortLinesNatural,
+        "sortLinesByLength" to TextTools::sortLinesByLength,
+        "numberLines" to TextTools::numberLines,
+        "collapseBlankLines" to TextTools::collapseBlankLines,
+        "trimBothEnds" to TextTools::trimBothEnds,
+        "titleCase" to CaseTools::titleCase,
+        "sentenceCase" to CaseTools::sentenceCase,
+        "invertCase" to CaseTools::invertCase,
+        "camelCase" to CaseTools::camelCase,
+        "pascalCase" to CaseTools::pascalCase,
+        "snakeCase" to CaseTools::snakeCase,
+        "constantCase" to CaseTools::constantCase,
+        "kebabCase" to CaseTools::kebabCase,
+        "htmlEncode" to { s -> ConvertTools.htmlEncode(s) },
+        "htmlDecode" to ConvertTools::htmlDecode,
+        "stringEscape" to ConvertTools::stringEscape,
+        "stringUnescape" to ConvertTools::stringUnescape,
+        "unicodeEscape" to ConvertTools::unicodeEscape,
+        "unicodeUnescape" to ConvertTools::unicodeUnescape,
+        "hexEncode" to { s -> ConvertTools.hexEncode(s) },
+        "hexDecode" to ConvertTools::hexDecode,
+        "csvAlign" to { s -> CsvTools.align(s) },
+        "csvTrim" to { s -> CsvTools.trim(s) },
+        "formatJson" to { s -> JsonTools.format(s) },
+        "minifyJson" to JsonTools::minify,
+        "prettyPrintXml" to { s -> XmlTools.prettyPrint(s) },
+        "linearizeXml" to { s -> XmlTools.linearize(s) },
     )
 
     private val TOKENS = mapOf(
@@ -87,7 +121,24 @@ object VortexJsonLoader {
         }
         if (rules.isEmpty()) throw PluginException("Language \"$name\" has no rules")
         val exts = n.arr("extensions").mapNotNull { (it as? JsonNode.Str)?.value?.trimStart('.')?.lowercase() }
-        return Language(n.str("id") ?: "$pluginId.${slug(name)}", name, exts, rules)
+        val block = n.arr("blockComment").mapNotNull { (it as? JsonNode.Str)?.value }
+        val symbols = n.arr("symbols").map { r ->
+            val kindName = r.str("kind")?.uppercase() ?: "FUNCTION"
+            val kind = SymbolKind.entries.firstOrNull { it.name == kindName }
+                ?: throw PluginException("Unknown symbol kind \"$kindName\" in \"$name\" (use ${SymbolKind.entries.joinToString { it.name.lowercase() }})")
+            val pattern = r.str("pattern") ?: throw PluginException("Symbol rule in \"$name\" needs a \"pattern\"")
+            val rule = try { SymbolRule(kind, pattern) } catch (e: Exception) {
+                throw PluginException("Bad symbol pattern in \"$name\": ${e.message?.lineSequence()?.first()}")
+            }
+            if (rule.pattern.matcher("").groupCount() < 1) throw PluginException("Symbol pattern in \"$name\" needs a capturing group for the name")
+            rule
+        }
+        return Language(
+            n.str("id") ?: "$pluginId.${slug(name)}", name, exts, rules,
+            lineComment = n.str("lineComment")?.takeIf { it.isNotEmpty() },
+            blockComment = if (block.size == 2 && block[0].isNotEmpty()) block[0] to block[1] else null,
+            symbols = symbols,
+        )
     }
 
     private fun command(n: JsonNode): PluginCommand {

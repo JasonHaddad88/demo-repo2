@@ -52,6 +52,9 @@ data class Plugin(
 
 class PluginException(message: String) : Exception(message)
 
+/** Another open tab, as seen by plugins (e.g. Compare). */
+data class OpenDocument(val name: String, val text: String)
+
 /** What a plugin command can see and do in the editor. */
 interface PluginHost {
     val context: Context
@@ -75,6 +78,52 @@ interface PluginHost {
     fun showMessage(title: String, message: String, copyable: Boolean = false)
     fun prompt(title: String, hint: String, onResult: (String) -> Unit)
     fun toast(message: String)
+
+    /** The other open tabs (not the current one). */
+    fun otherDocuments(): List<OpenDocument>
+    /** Shows a list; [onChoice] receives the chosen index. */
+    fun choose(title: String, items: List<String>, onChoice: (Int) -> Unit)
+    fun clipboardText(): String?
+    fun copyToClipboard(label: String, text: String, html: String? = null)
+    /** Reads the current document's file as last saved; null for unsaved documents or on error. */
+    fun loadSavedText(onResult: (String?) -> Unit)
+    /** The current document encoded as it would be saved (its encoding and line endings). */
+    fun encodedBytes(): ByteArray
+    val encodingLabel: String
+    /** Prints [html] with the Android print service, which can also save it as a PDF. */
+    fun print(title: String, html: String)
+}
+
+/**
+ * Applies [transform] to whole lines: the lines touched by the selection or, with no selection,
+ * the paragraph (run of non-blank lines) around the caret.
+ */
+fun PluginHost.transformLines(transform: (String) -> String) {
+    val text = text()
+    val a = minOf(selectionStart(), selectionEnd())
+    val b = maxOf(selectionStart(), selectionEnd())
+    val (s, e) = if (a != b) {
+        org.vortexnotepad.app.editor.EditOps.lineRange(text, a, b)
+    } else {
+        var (ls, le) = org.vortexnotepad.app.editor.EditOps.lineRange(text, a, a)
+        fun blank(from: Int, to: Int) = text.substring(from, to).isBlank()
+        while (ls > 0) {
+            var ps = ls - 1
+            while (ps > 0 && text[ps - 1] != '\n') ps--
+            if (blank(ps, ls - 1)) break
+            ls = ps
+        }
+        while (le < text.length) {
+            var ne = le + 1
+            while (ne < text.length && text[ne] != '\n') ne++
+            if (blank(le + 1, ne)) break
+            le = ne
+        }
+        ls to le
+    }
+    val src = text.substring(s, e)
+    val out = transform(src)
+    if (out != src) replaceRange(s, e, out)
 }
 
 /** Applies [transform] to the selection if there is one, otherwise to the whole document. */

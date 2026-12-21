@@ -76,6 +76,15 @@ class PluginLoaderTest {
         assertTrue(Token.NUMBER to "2026-01-02 03:04:05" in t)
         assertTrue(Token.TAG to "[main]" in t)
         assertTrue(Token.ATTR to "10.0.0.1" in t)
+        val lang = p.languages.single()
+        assertEquals("#", lang.lineComment)
+        val syms = org.vortexnotepad.app.editor.SymbolScanner.scan("# === Startup ===\n2026-01-02 ERROR [db] connection lost\n", lang)
+        assertEquals(listOf("Startup", "connection lost"), syms.map { it.name })
+    }
+
+    @Test fun udlCommentsDriveToggleComment() {
+        val lang = load("examples/plugins/TOML.udl.xml").languages.single()
+        assertEquals("#", lang.lineComment)
     }
 
     @Test fun loadsMarkdownSnippetPack() {
