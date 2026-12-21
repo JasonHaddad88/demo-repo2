@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Event-horizon gradient for app bars; colors come from the active Vortex theme. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="0"
+        android:startColor="?attr/vxBarStart"
+        android:centerColor="?attr/vxBarCenter"
+        android:endColor="?attr/vxBarEnd"
+        android:type="linear" />
+</shape>

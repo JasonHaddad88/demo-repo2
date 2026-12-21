@@ -1,0 +1,66 @@
+{
+  "vortexPlugin": 1,
+  "id": "example.logtools",
+  "name": "Log Tools",
+  "version": "1.0.0",
+  "author": "Vortex Notepad examples",
+  "description": "Highlights log files and adds clean-up commands for them.",
+  "languages": [
+    {
+      "id": "example.log",
+      "name": "Log file",
+      "extensions": ["log", "out"],
+      "lineComment": "#",
+      "symbols": [
+        { "kind": "section", "pattern": "^#\\s*=+\\s*(.+?)\\s*=*$" },
+        { "kind": "function", "pattern": "\\b(?:ERROR|FATAL)\\b.*?\\]\\s*(.{1,60})" }
+      ],
+      "rules": [
+        { "token": "comment",  "pattern": "^\\s*#.*" },
+        { "token": "number",   "pattern": "\\b\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?(?:Z|[+-]\\d{2}:?\\d{2})?" },
+        { "token": "keyword",  "pattern": "\\b(ERROR|FATAL|SEVERE|CRITICAL)\\b" },
+        { "token": "function", "pattern": "\\b(WARN|WARNING)\\b" },
+        { "token": "type",     "pattern": "\\b(INFO|NOTICE)\\b" },
+        { "token": "comment",  "pattern": "\\b(DEBUG|TRACE|VERBOSE)\\b" },
+        { "token": "string",   "pattern": "\"[^\"\\n]*\"" },
+        { "token": "attr",     "pattern": "\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b|https?://\\S+" },
+        { "token": "tag",      "pattern": "\\[[^\\]\\n]{1,40}\\]" }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "title": "Strip ANSI color codes",
+      "steps": [ { "find": "\\u001B\\[[0-9;]*m", "replace": "", "regex": true } ]
+    },
+    {
+      "title": "Remove leading timestamps",
+      "steps": [ { "find": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d+)?\\S*\\s*", "replace": "", "regex": true } ]
+    },
+    {
+      "title": "Keep only ERROR lines",
+      "steps": [
+        { "find": "^(?!.*\\b(?:ERROR|FATAL)\\b).*\\n?", "replace": "", "regex": true },
+        { "action": "removeEmptyLines" }
+      ]
+    },
+    {
+      "title": "Unique sorted lines",
+      "steps": [ { "action": "sortLines" }, { "action": "uniqueLines" } ]
+    }
+  ],
+  "snippets": [
+    { "title": "Separator line", "text": "# ---------------------------------------------------------------\n" }
+  ],
+  "keys": ["=>", "->", "::"],
+  "schemes": [
+    {
+      "name": "Log Tools: Amber Terminal",
+      "background": "#0A0700",
+      "text": "#FFB000",
+      "currentLine": "#221A00",
+      "cursor": "#FFD866",
+      "tokens": { "keyword": "#FF5555", "function": "#FFD866", "type": "#7FE0A0", "comment": "#806020", "number": "#C8A060" }
+    }
+  ]
+}

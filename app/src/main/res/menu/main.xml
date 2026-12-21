@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item android:id="@+id/action_find" android:icon="@drawable/ic_search" android:title="@string/action_find" app:showAsAction="always" />
+    <item android:id="@+id/action_save" android:icon="@drawable/ic_save" android:title="@string/action_save" app:showAsAction="always" />
+    <item android:id="@+id/action_open_quick" android:icon="@drawable/ic_folder_open" android:title="@string/action_open" app:showAsAction="ifRoom" />
+    <item android:id="@+id/action_plugins" android:icon="@drawable/ic_extension" android:title="@string/menu_plugins" app:showAsAction="never" />
+    <item android:id="@+id/action_function_list" android:title="@string/action_function_list" app:showAsAction="never" />
+
+    <item android:title="@string/menu_file">
+        <menu>
+            <item android:id="@+id/action_new" android:title="@string/action_new" />
+            <item android:id="@+id/action_open" android:title="@string/action_open" />
+            <item android:id="@+id/action_save_as" android:title="@string/action_save_as" />
+            <item android:id="@+id/action_save_all" android:title="@string/action_save_all" />
+            <item android:id="@+id/action_recent" android:title="@string/action_recent" />
+            <item android:id="@+id/action_share" android:title="@string/action_share" />
+            <item android:id="@+id/action_print" android:title="@string/action_print" />
+            <item android:id="@+id/action_close" android:title="@string/action_close" />
+            <item android:id="@+id/action_close_all" android:title="@string/action_close_all" />
+        </menu>
+    </item>
+    <item android:title="@string/menu_edit">
+        <menu>
+            <item android:id="@+id/action_undo" android:title="@string/action_undo" />
+            <item android:id="@+id/action_redo" android:title="@string/action_redo" />
+            <item android:id="@+id/action_select_all" android:title="@string/action_select_all" />
+            <item android:id="@+id/action_goto" android:title="@string/action_goto" />
+            <item android:id="@+id/action_duplicate_line" android:title="@string/action_duplicate_line" />
+            <item android:id="@+id/action_delete_line" android:title="@string/action_delete_line" />
+            <item android:id="@+id/action_move_up" android:title="@string/action_move_up" />
+            <item android:id="@+id/action_move_down" android:title="@string/action_move_down" />
+            <item android:id="@+id/action_toggle_comment" android:title="@string/action_toggle_comment" />
+            <item android:id="@+id/action_toggle_block_comment" android:title="@string/action_toggle_block_comment" />
+            <item android:id="@+id/action_upper" android:title="@string/action_upper" />
+            <item android:id="@+id/action_lower" android:title="@string/action_lower" />
+            <item android:id="@+id/action_trim" android:title="@string/action_trim" />
+        </menu>
+    </item>
+    <item android:title="@string/menu_view">
+        <menu>
+            <item android:id="@+id/action_word_wrap" android:checkable="true" android:title="@string/action_word_wrap" />
+            <item android:id="@+id/action_line_numbers" android:checkable="true" android:title="@string/action_line_numbers" />
+            <item android:id="@+id/action_auto_close" android:checkable="true" android:title="@string/action_auto_close" />
+            <item android:id="@+id/action_zoom_in" android:title="@string/action_zoom_in" />
+            <item android:id="@+id/action_zoom_out" android:title="@string/action_zoom_out" />
+            <item android:id="@+id/action_zoom_reset" android:title="@string/action_zoom_reset" />
+        </menu>
+    </item>
+    <item android:id="@+id/menu_language" android:title="@string/menu_language">
+        <menu>
+            <group android:id="@+id/group_language" android:checkableBehavior="single" />
+        </menu>
+    </item>
+    <item android:id="@+id/menu_encoding" android:title="@string/menu_encoding">
+        <menu>
+            <group android:id="@+id/group_encoding" android:checkableBehavior="single" />
+        </menu>
+    </item>
+    <item android:title="@string/menu_eol">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item android:id="@+id/eol_crlf" android:title="@string/eol_crlf" />
+                <item android:id="@+id/eol_lf" android:title="@string/eol_lf" />
+                <item android:id="@+id/eol_cr" android:title="@string/eol_cr" />
+            </group>
+        </menu>
+    </item>
+    <item android:title="@string/menu_theme">
+        <menu>
+            <group android:checkableBehavior="single">
+                <item android:id="@+id/theme_system" android:title="@string/theme_system" />
+                <item android:id="@+id/theme_dark" android:title="@string/theme_dark" />
+                <item android:id="@+id/theme_light" android:title="@string/theme_light" />
+                <item android:id="@+id/theme_black" android:title="@string/theme_black" />
+            </group>
+        </menu>
+    </item>
+    <item android:id="@+id/menu_editor_colors" android:title="@string/menu_editor_colors">
+        <menu>
+            <group android:id="@+id/group_scheme" android:checkableBehavior="single" />
+        </menu>
+    </item>
+    <item android:id="@+id/action_plugin_manager" android:title="@string/plugin_manager" />
+    <item android:id="@+id/action_about" android:title="@string/action_about" />
+</menu>
