@@ -50,6 +50,8 @@ class RadioService : Service() {
         private set
     @Volatile var micError = false
         private set
+    @Volatile var speakerError = false
+        private set
     @Volatile var micLevel = 0.0
         private set
 
@@ -160,9 +162,19 @@ class RadioService : Service() {
                     changed()
                     // The mode or button may have changed while this thread was winding down.
                     if (running && !micError && (bridgeOn || talkHeld)) startCapture()
+                    if (micError) main.postDelayed(recoverMic, 3000)
                 }
             }
         }, "capture").also { it.start() }
+    }
+
+    /** Clears the error message and, for an unattended bridge, tries the microphone again. */
+    private val recoverMic = Runnable {
+        if (running && micError && captureThread == null) {
+            micError = false
+            if (bridgeOn) startCapture()
+            changed()
+        }
     }
 
     @SuppressLint("MissingPermission") // MainActivity obtains it before starting the service.
@@ -212,8 +224,34 @@ class RadioService : Service() {
 
     private fun playbackLoop() {
         android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO)
+        var track: AudioTrack? = null
+        while (running) {
+            if (!receiver.awaitActive(500)) continue
+            try {
+                val t = track ?: openSpeaker().also { track = it }
+                if (speakerError) { speakerError = false; changed() }
+                playUntilIdle(t)
+            } catch (e: RuntimeException) {
+                // The audio system can refuse or drop a stream, e.g. while it restarts or during
+                // a call. Start over with a new one instead of going silent for good.
+                android.util.Log.w("RadioService", "Speaker unavailable, retrying", e)
+                track?.release()
+                track = null
+                speakerError = true
+                receiver.clear()
+                changed()
+                SystemClock.sleep(1500)
+                // Nobody is talking any more, so there is nothing left to retry for now.
+                if (!receiver.active) speakerError = false
+            }
+            changed()
+        }
+        track?.release()
+    }
+
+    private fun openSpeaker(): AudioTrack {
         val min = AudioTrack.getMinBufferSize(Audio.RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val track = AudioTrack.Builder()
+        return AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
@@ -222,39 +260,32 @@ class RadioService : Service() {
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
             .setBufferSizeInBytes(maxOf(min, Audio.FRAME * 2 * 3))
             .build()
+    }
+
+    private fun playUntilIdle(track: AudioTrack) {
         val silence = ShortArray(Audio.FRAME)
         val bufferMs = track.bufferSizeInFrames * 1000L / Audio.RATE
-        try {
-            while (running) {
-                if (!receiver.awaitActive(500)) continue
-                // Start with a full buffer so that every later write blocks for one frame period.
-                track.play()
-                while (track.write(silence, 0, silence.size, AudioTrack.WRITE_NON_BLOCKING) == silence.size) { /* fill */ }
-                var idle = 0
-                while (running && idle < 10) {
-                    val frame = receiver.mix()
-                    idle = if (receiver.active) 0 else idle + 1
-                    // One direction at a time, like a real radio.
-                    val audible = frame != null && !onAir && !uplink.relaying
-                    if (audible && bridgeOn) {
-                        val now = SystemClock.elapsedRealtime()
-                        val radioIdle = now > keyedUntil + 500
-                        keyedUntil = now + bufferMs + TONE_FRAMES * Audio.FRAME_MS
-                        if (radioIdle && settings.keyTone) {
-                            for (f in 0 until TONE_FRAMES) writeFrame(track, tone(f))
-                        }
-                        keyedUntil = SystemClock.elapsedRealtime() + bufferMs + 100
-                    }
-                    writeFrame(track, if (audible) frame!! else silence)
+        // Start with a full buffer so that every later write blocks for one frame period.
+        track.play()
+        while (track.write(silence, 0, silence.size, AudioTrack.WRITE_NON_BLOCKING) == silence.size) { /* fill */ }
+        var idle = 0
+        while (running && idle < 10) {
+            val frame = receiver.mix()
+            idle = if (receiver.active) 0 else idle + 1
+            // One direction at a time, like a real radio.
+            val audible = frame != null && !onAir && !uplink.relaying
+            if (audible && bridgeOn) {
+                val now = SystemClock.elapsedRealtime()
+                val radioIdle = now > keyedUntil + 500
+                keyedUntil = now + bufferMs + TONE_FRAMES * Audio.FRAME_MS
+                if (radioIdle && settings.keyTone) {
+                    for (f in 0 until TONE_FRAMES) writeFrame(track, tone(f))
                 }
-                track.stop()
-                changed()
+                keyedUntil = SystemClock.elapsedRealtime() + bufferMs + 100
             }
-        } catch (e: IllegalStateException) {
-            android.util.Log.e("RadioService", "Playback stopped", e)
-        } finally {
-            track.release()
+            writeFrame(track, if (audible) frame!! else silence)
         }
+        track.stop()
     }
 
     private fun writeFrame(track: AudioTrack, frame: ShortArray) {

@@ -179,6 +179,7 @@ class MainActivity : Activity() {
         status.text = when {
             s == null -> getString(if (RadioService.startFailed) R.string.status_failed else R.string.status_off)
             s.micError -> getString(R.string.status_mic_error)
+            s.speakerError -> getString(R.string.status_speaker_error)
             s.onAir -> getString(R.string.status_on_air)
             s.relaying -> getString(R.string.status_from_radio)
             talkers.isNotEmpty() -> getString(
