@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="12dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/app_name"
+                android:textColor="@color/text"
+                android:textSize="20sp" />
+
+            <TextView android:id="@+id/power" style="@style/Button" android:text="@string/turn_on" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="16dp">
+
+            <TextView android:id="@+id/modePhones" style="@style/Button"
+                android:layout_width="0dp" android:layout_weight="1" android:text="@string/mode_phones" />
+            <Space android:layout_width="8dp" android:layout_height="1dp" />
+            <TextView android:id="@+id/modeBridge" style="@style/Button"
+                android:layout_width="0dp" android:layout_weight="1" android:text="@string/mode_bridge" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="16dp">
+
+            <TextView android:id="@+id/channelDown" style="@style/Button"
+                android:layout_width="64dp" android:layout_height="64dp"
+                android:contentDescription="@string/channel_down" android:text="−" android:textSize="28sp" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.1"
+                    android:text="@string/channel"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/channel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:textColor="@color/text"
+                    android:textSize="72sp" />
+            </LinearLayout>
+
+            <TextView android:id="@+id/channelUp" style="@style/Button"
+                android:layout_width="64dp" android:layout_height="64dp"
+                android:contentDescription="@string/channel_up" android:text="+" android:textSize="28sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:paddingHorizontal="24dp"
+            android:textColor="@color/text"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/people"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:paddingHorizontal="24dp"
+            android:textColor="@color/text_muted"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/wifi"
+            style="@style/Button"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="8dp"
+            android:text="@string/wifi_settings"
+            android:visibility="gone" />
+
+        <FrameLayout
+            android:id="@+id/talkPanel"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:minHeight="260dp">
+
+            <TextView
+                android:id="@+id/talk"
+                android:layout_width="220dp"
+                android:layout_height="220dp"
+                android:layout_gravity="center"
+                android:background="@drawable/talk"
+                android:focusable="true"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:padding="24dp"
+                android:textColor="@color/on_accent"
+                android:textSize="24sp" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:id="@+id/bridgePanel"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="20dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/input_level"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+
+            <ProgressBar
+                android:id="@+id/level"
+                style="@android:style/Widget.Material.ProgressBar.Horizontal"
+                android:layout_width="match_parent"
+                android:layout_height="24dp"
+                android:layout_marginHorizontal="16dp"
+                android:max="100" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:labelFor="@+id/voxLevel"
+                android:text="@string/vox_level"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+
+            <SeekBar
+                android:id="@+id/voxLevel"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:max="100" />
+
+            <Switch
+                android:id="@+id/keyTone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="@string/key_tone"
+                android:textColor="@color/text"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:lineSpacingMultiplier="1.15"
+                android:text="@string/bridge_help"
+                android:textColor="@color/text_muted"
+                android:textSize="15sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/name"
+            style="@style/Button"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginVertical="12dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:textColor="@color/text_muted" />
+    </LinearLayout>
+</ScrollView>

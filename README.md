@@ -3,3 +3,56 @@
 
 Let's wait and see!
 
+
+
+---
+
+# Nearby Walkie (Android)
+
+Push-to-talk between nearby phones, with an optional bridge to real walkie-talkies.
+Install [`dist/NearbyWalkie.apk`](dist/NearbyWalkie.apk) (Android 8.0 or newer).
+
+## What it can and can't do
+
+Phones have no transmitter or receiver for walkie-talkie frequencies (FRS, GMRS, PMR446),
+and an app can't add one. To reach real walkie-talkies you need one real walkie-talkie
+next to one of the phones.
+
+| You have | What works |
+| --- | --- |
+| Two or more phones | They talk to each other in **Phones** mode |
+| Phones and one walkie-talkie with VOX | Phones talk with every walkie-talkie in its range, through **Radio bridge** mode |
+| One phone, no walkie-talkie | Nothing to talk to |
+
+## Phones mode
+
+1. Connect all phones to the same Wi-Fi, or to one phone's hotspot. Internet isn't needed.
+2. Turn the radio on in the app and pick the same channel (1–22).
+3. Hold the button to talk.
+
+App channels are separate from the channels on a real walkie-talkie. Some guest and public
+Wi-Fi networks block phones from reaching each other; use a hotspot there.
+
+## Radio bridge mode
+
+Use this on one phone that stays beside the walkie-talkie. The other phones use Phones mode.
+
+1. Set the walkie-talkie to the channel you want and turn on VOX (voice-activated transmit).
+2. Put its speaker and microphone against the phone's, or connect them with an audio cable
+   made for that walkie-talkie.
+3. Select **Radio bridge** and raise the media volume until the walkie-talkie transmits.
+4. Set the slider so the level bar stays left of it when nobody is talking, and passes it when
+   someone does.
+
+Use one bridge per channel. Radio rules differ by country and may restrict retransmitting or
+require a licence, so check yours. Sound isn't encrypted: anyone on the same Wi-Fi or radio
+channel can listen.
+
+## Build
+
+Needs JDK 17+, Gradle 8.13+ and the Android SDK (platform 36).
+
+    gradle :app:testDebugUnitTest :app:assembleRelease
+
+The APK is signed with the debug key of the machine that builds it. Android refuses to
+update an app signed with a different key, so uninstall the old copy first.

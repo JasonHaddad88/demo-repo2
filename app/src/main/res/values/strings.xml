@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nearby Walkie</string>
+    <string name="turn_on">Turn on</string>
+    <string name="turn_off">Turn off</string>
+    <string name="channel">CHANNEL</string>
+    <string name="channel_down">Previous channel</string>
+    <string name="channel_up">Next channel</string>
+    <string name="your_name">Your name</string>
+    <string name="name_label">You are %1$s · Change</string>
+    <string name="mode_phones">Phones</string>
+    <string name="mode_bridge">Radio bridge</string>
+    <string name="wifi_settings">Open Wi-Fi settings</string>
+
+    <string name="status_off">Radio is off</string>
+    <string name="status_failed">The radio couldn’t start. Close other apps using the microphone, then try again.</string>
+    <string name="status_mic_error">Microphone unavailable. Another app may be using it.</string>
+    <string name="status_on_air">You’re on air</string>
+    <string name="status_listening">Listening</string>
+    <string name="status_talking">%1$s is talking</string>
+    <string name="status_from_radio">Relaying walkie-talkie to phones</string>
+    <string name="status_to_radio">Relaying %1$s to walkie-talkie</string>
+    <string name="status_no_network">Join the same Wi-Fi or hotspot as the other phones</string>
+    <string name="status_two_bridges">Another bridge is on this channel. Use only one, or they will echo.</string>
+
+    <string name="people_none">No one else on this channel yet</string>
+    <plurals name="people_elsewhere">
+        <item quantity="one">No one on this channel. %1$d phone is on another channel.</item>
+        <item quantity="other">No one on this channel. %1$d phones are on other channels.</item>
+    </plurals>
+    <string name="people_here">On this channel: %1$s</string>
+    <string name="bridge_peer">%1$s (radio bridge)</string>
+
+    <string name="talk_idle">Hold to talk</string>
+    <string name="talk_active">Release to listen</string>
+    <string name="talk_busy">Channel busy</string>
+    <string name="talk_off">Tap to turn on</string>
+
+    <string name="bridge_help">Links the phones on this channel to a real walkie-talkie.\n\n1. Turn on VOX on the walkie-talkie.\n2. Place it against this phone, or connect both with an audio cable.\n3. Turn this phone’s media volume up until the walkie-talkie transmits.\n4. When the walkie-talkie is quiet, the bar should stay left of the slider. If it doesn’t, move the slider right.</string>
+    <string name="input_level">Sound from walkie-talkie</string>
+    <string name="vox_level">Relay sounds louder than this</string>
+    <string name="key_tone">Beep first so the walkie-talkie doesn’t cut off words</string>
+
+    <string name="mic_needed_title">Microphone access needed</string>
+    <string name="mic_needed">Nearby Walkie sends your voice to others, so it can’t work without the microphone. Allow it in Settings.</string>
+    <string name="open_settings">Open Settings</string>
+
+    <string name="notification_channel">Radio on</string>
+    <string name="notification_title">Radio is on</string>
+    <string name="notification_text">You’ll hear anyone who talks on your channel.</string>
+</resources>
