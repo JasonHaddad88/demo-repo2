@@ -77,9 +77,7 @@
     <string name="one_language">Gardez au moins une langue</string>
     <string name="notifications_blocked">Notifications bloquées. Autorisez-les dans les réglages du téléphone.</string>
     <string name="no_app">Aucune application ne peut ouvrir ceci</string>
-    <string name="about">Webneneh rassemble des titres de sources publiques et les classe d’après leurs mots ; il peut donc y avoir des erreurs. En cas d’urgence, appelez.
-
-Parmi les médias : MTV, LBCI, Al Jadeed, OTV, l’Agence nationale d’information, Annahar, Elnashra, IMLebanon, Lebanon Debate, VDL News, Al Akhbar, L’Orient-Le Jour, Ici Beyrouth et Naharnet, surtout via Google News.</string>
+    <string name="about">Webneneh rassemble des titres de sources publiques et les classe d’après leurs mots ; il peut donc y avoir des erreurs. En cas d’urgence, appelez.\n\nParmi les médias : MTV, LBCI, Al Jadeed, OTV, l’Agence nationale d’information, Annahar, Elnashra, IMLebanon, Lebanon Debate, VDL News, Al Akhbar, L’Orient-Le Jour, Ici Beyrouth et Naharnet, surtout via Google News.</string>
     <string name="channel_alerts">Alertes infos</string>
     <string name="channel_watch">Veille en direct</string>
     <string name="watch_title">Veille en direct activée</string>

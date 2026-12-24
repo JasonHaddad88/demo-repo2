@@ -81,9 +81,7 @@
     <string name="one_language">Keep at least one language</string>
     <string name="notifications_blocked">Notifications are blocked. Allow them in your phone’s settings.</string>
     <string name="no_app">No app can open this</string>
-    <string name="about">Webneneh gathers headlines from public news sources and sorts them by their wording, so some may be misplaced or wrong. In an emergency, call.
-
-Outlets include MTV, LBCI, Al Jadeed, OTV, the National News Agency, Annahar, Elnashra, IMLebanon, Lebanon Debate, VDL News, Al Akhbar, L’Orient-Le Jour, Ici Beyrouth and Naharnet, mostly through Google News.</string>
+    <string name="about">Webneneh gathers headlines from public news sources and sorts them by their wording, so some may be misplaced or wrong. In an emergency, call.\n\nOutlets include MTV, LBCI, Al Jadeed, OTV, the National News Agency, Annahar, Elnashra, IMLebanon, Lebanon Debate, VDL News, Al Akhbar, L’Orient-Le Jour, Ici Beyrouth and Naharnet, mostly through Google News.</string>
     <string name="channel_alerts">News alerts</string>
     <string name="channel_watch">Live watch</string>
     <string name="watch_title">Live watch is on</string>

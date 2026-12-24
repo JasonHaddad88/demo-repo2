@@ -77,9 +77,7 @@
     <string name="one_language">اختر لغة واحدة على الأقل</string>
     <string name="notifications_blocked">التنبيهات محظورة. اسمح بها من إعدادات الهاتف.</string>
     <string name="no_app">لا يوجد تطبيق لفتح هذا</string>
-    <string name="about">يجمع Webneneh العناوين من مصادر إخبارية علنية ويصنّفها بحسب كلماتها، لذا قد يخطئ أحيانًا. في حالات الطوارئ، اتصل هاتفيًا.
-
-من المصادر: MTV وLBCI والجديد وOTV والوكالة الوطنية للإعلام والنهار والنشرة وIMLebanon وليبانون ديبايت وVDL News والأخبار وL’Orient-Le Jour وIci Beyrouth ونهارنت، ومعظمها عبر أخبار Google.</string>
+    <string name="about">يجمع Webneneh العناوين من مصادر إخبارية علنية ويصنّفها بحسب كلماتها، لذا قد يخطئ أحيانًا. في حالات الطوارئ، اتصل هاتفيًا.\n\nمن المصادر: MTV وLBCI والجديد وOTV والوكالة الوطنية للإعلام والنهار والنشرة وIMLebanon وليبانون ديبايت وVDL News والأخبار وL’Orient-Le Jour وIci Beyrouth ونهارنت، ومعظمها عبر أخبار Google.</string>
     <string name="channel_alerts">تنبيهات الأخبار</string>
     <string name="channel_watch">مراقبة مباشرة</string>
     <string name="watch_title">المراقبة المباشرة مفعّلة</string>
