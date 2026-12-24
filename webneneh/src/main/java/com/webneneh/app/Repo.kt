@@ -48,7 +48,10 @@ object Repo {
                 val o = JSONObject(file.readText())
                 lastNews = o.getLong("time")
                 val a = o.getJSONArray("items")
-                for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i)).let { items[it.key] = it }
+                for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i)).let {
+                    // Judged again, in case an update of the app has learned better since.
+                    if (Place.isLebanon(it.title, it.source)) items[it.key] = it
+                }
             }
         } catch (e: Exception) {
             Log.w("Repo", "Saved news unreadable, starting fresh", e)
@@ -141,14 +144,20 @@ object Repo {
 
 object Retention {
     private const val WEEK = 7 * 24 * 3600_000L
-    private const val MAX_NEWS = 600
+    private const val MAX_NEWS = 700
+    private const val MIN_PER_TOPIC = 60
     private const val MAX_RECORDS = 80
 
-    /** Keeps a week of news. Records are rare, so those are kept regardless of age. */
+    /**
+     * Keeps a week of news. Busy topics must not push out quiet ones such as accidents, so each keeps
+     * its own latest stories. Records are rare, so those are kept regardless of age.
+     */
     fun trim(items: MutableMap<String, Item>, now: Long) {
         val sorted = items.values.sortedByDescending { it.time }
         val (records, news) = sorted.partition { Topic.RECORD in it.topics }
-        val keep = (news.filter { now - it.time < WEEK }.take(MAX_NEWS) + records.take(MAX_RECORDS)).map { it.key }.toSet()
+        val week = news.filter { now - it.time < WEEK }
+        val perTopic = Topic.entries.flatMap { t -> week.filter { t in it.topics }.take(MIN_PER_TOPIC) }
+        val keep = (week.take(MAX_NEWS) + perTopic + records.take(MAX_RECORDS)).map { it.key }.toSet()
         items.keys.retainAll(keep)
     }
 }

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="page">#0A0F0B</color>
+    <color name="page">#000000</color>
     <color name="card">#151D17</color>
     <color name="ink">#EDF4EE</color>
     <color name="ink_soft">#9FB1A3</color>
@@ -14,4 +14,5 @@
     <color name="lead_ink">@color/live</color>
     <color name="chip_selected_text">@color/accent</color>
     <integer name="badge_alpha">255</integer>
+    <color name="nav_bar">@color/page</color>
 </resources>

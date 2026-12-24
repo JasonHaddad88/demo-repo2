@@ -100,7 +100,7 @@
         </ScrollView>
     </FrameLayout>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/card">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@color/nav_bar">
         <LinearLayout android:id="@+id/tabLive" style="@style/Tab">
             <ImageView android:layout_width="64dp" android:layout_height="32dp" android:background="@drawable/tab_indicator" android:duplicateParentState="true"
                 android:importantForAccessibility="no" android:scaleType="center" android:src="@drawable/ic_pulse" android:tint="@color/tab_text" />

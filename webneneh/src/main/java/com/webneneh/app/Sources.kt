@@ -21,16 +21,25 @@ object Sources {
         lang, null, everySec, topic
     )
 
-    // Google News covers the Lebanese outlets, including those without a feed of their own.
+    private fun outlets(id: String, lang: String, everySec: Long, period: String, vararg sites: String) =
+        search(id, lang, everySec, sites.joinToString(" OR ", "(", ") when:$period") { "site:$it" })
+
+    // Google News carries the Lebanese outlets. They are asked for in small groups because each
+    // answer holds at most 100 stories, and because Google refuses too many separate requests.
     val FEEDS = listOf(
         Feed("naharnet-en", "https://www.naharnet.com/tags/lebanon/en/feed.atom", "en", "Naharnet", 60),
+        outlets("tv", "ar", 90, "12h", "mtv.com.lb", "lbcgroup.tv", "aljadeed.tv", "otv.com.lb"),
+        outlets("wire", "ar", 90, "12h", "nna-leb.gov.lb", "elnashra.com", "imlebanon.org", "vdlnews.com"),
+        outlets("papers", "ar", 120, "6h", "annahar.com", "lebanondebate.com", "al-akhbar.com", "lebanon24.com"),
+        outlets("press", "en", 180, "2d", "mtv.com.lb", "lbcgroup.tv", "today.lorientlejour.com", "the961.com"),
+        outlets("press", "fr", 240, "2d", "lorientlejour.com", "icibeyrouth.com"),
         search("news", "ar", 90, "لبنان when:1d"),
-        search("news", "en", 90, "Lebanon (Beirut OR Lebanese) when:1d"),
-        search("news", "fr", 120, "Liban (Beyrouth OR libanais) when:1d"),
+        search("news", "en", 120, "Lebanon (Beirut OR Lebanese) when:1d"),
+        search("news", "fr", 180, "Liban (Beyrouth OR libanais) when:1d"),
         search("roads", "ar", 90, "لبنان (\"حادث سير\" OR \"قطع طريق\" OR \"زحمة سير\" OR \"التحكم المروري\" OR \"إقفال طريق\") when:3d"),
-        search("roads", "en", 180, "Lebanon Beirut (\"road closed\" OR \"traffic\" OR \"car crash\" OR \"road accident\") when:7d"),
-        search("roads", "fr", 180, "Liban (\"accident de la route\" OR embouteillages OR \"route coupée\") when:7d"),
-        search("alerts", "ar", 120, "لبنان (عاصفة OR حريق OR هزة OR الطقس OR المحروقات) when:2d"),
+        search("roads", "en", 300, "Lebanon Beirut (\"road closed\" OR \"traffic\" OR \"car crash\" OR \"road accident\") when:7d"),
+        search("roads", "fr", 300, "Liban (\"accident de la route\" OR embouteillages OR \"route coupée\") when:7d"),
+        search("alerts", "ar", 180, "لبنان (عاصفة OR حريق OR هزة OR الطقس OR المحروقات) when:2d"),
         search("records", "ar", 3600, "لبنان \"غينيس\"", Topic.RECORD),
         search("records", "en", 3600, "Lebanon Lebanese \"Guinness World Record\"", Topic.RECORD),
         search("records", "fr", 3600, "Liban libanais \"record du monde\"", Topic.RECORD)
@@ -55,6 +64,16 @@ object Sources {
     /** Automatic pages that are not news. */
     private val JUNK = listOf("spaceref")
 
+    /** Broadcast listings and author pages that outlets publish among their news. */
+    private val LISTINGS = listOf(
+        "النشره المسائيه", "نشره الاخبار", "عناوين النشره", "مقدمه النشره", "برامج حواريه", "برامج متنوعه", "تابعوا حلقه", "اخر اخبار",
+        "news bulletin", "talk shows", "نشرات الاخبار"
+    )
+    private fun isListing(title: String): Boolean {
+        val t = Topic.normalize(title)
+        return LISTINGS.any { it in t } || t.trim().count { it == ' ' } < 2
+    }
+
     /** Some outlets are listed by their web address. */
     private fun cleanSource(s: String) = s.trim().removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
 
@@ -69,14 +88,10 @@ object Sources {
         val source = cleanSource(e.source.ifEmpty { feed.name ?: return@mapNotNull null })
         val title = cleanTitle(e.title.removeSuffix(" - ${e.source}"), source)
         if (title.isEmpty() || (feed.lang == "en" && !isAboutTheCountry(title, source))) return@mapNotNull null
-        if (JUNK.any { it in source.lowercase() } || !Place.isLebanon(title, source)) {
-            // The general news search is already about Lebanon, even when the headline does not say so.
-            if (!feed.id.startsWith("news-") || JUNK.any { it in source.lowercase() }) return@mapNotNull null
-        }
+        if (JUNK.any { it in source.lowercase() } || isListing(title) || !Place.isLebanon(title, source)) return@mapNotNull null
         // An undated item cannot be shown as "live", and a clock ahead of ours must not pin it on top.
         val time = minOf(e.time ?: return@mapNotNull null, now)
-        // Never file a story from abroad under, say, accidents: that could set off an alert.
-        val topics = if (Place.isLebanon(title, source)) Topic.of(title) else emptySet()
+        val topics = Topic.of(title)
         if (feed.topic != null && feed.topic !in topics) return@mapNotNull null
         Item(title, e.link, source, time, feed.lang, topics)
     }

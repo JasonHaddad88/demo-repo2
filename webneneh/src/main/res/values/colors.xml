@@ -16,4 +16,5 @@
     <color name="chip_selected_text">@color/on_accent</color>
     <!-- How strongly story icons tint their badge: a pale fill here, a full-strength outline in dark mode. -->
     <integer name="badge_alpha">36</integer>
+    <color name="nav_bar">@color/card</color>
 </resources>

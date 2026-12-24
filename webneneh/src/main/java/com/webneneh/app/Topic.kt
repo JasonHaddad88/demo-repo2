@@ -63,7 +63,7 @@ enum class Topic(
     )),
     // Last, so that a more specific topic is the one shown.
     POLITICS(listOf(
-        "حزب الله", "الحكومه", "حكومه", "مجلس النواب", "النواب", "وزير", "وزراء", "رئيس", "الرئيس", "انتخابات", "عون", "بري", "سفير", "سفراء", "السياده", "سياده", "مفاوضات", "دبلوماسي", "الاممي",
+        "حزب الله", "الحكومه", "حكومه", "مجلس النواب", "النواب", "وزير", "وزراء", "رئيس", "الرئيس", "انتخابات", "عون", "نبيه بري", "سفير", "سفراء", "السياده", "سياده", "مفاوضات", "دبلوماسي", "الاممي",
         "hezbollah", "parliament", "cabinet", "minister", "president", "government", "election", "diplomat", "ambassador", "negotiation", "normalization", "disarmament", "sovereignty", "salam", "aoun", "berri", "indictment",
         "parlement", "gouvernement", "ministre", "elections", "diplomatie", "ambassadeur", "negociations", "desarmement", "souverainete"
     ));

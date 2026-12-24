@@ -75,7 +75,10 @@ Live news and alerts for Lebanon, in Arabic, English and French. Source in [`web
 - Phones fetch everything straight from the sources; there is no Webneneh server. Alerts therefore
   come from checking: about every 15 minutes, or every 2 minutes with **Live watch** on.
 - Topics are guessed from the words in each headline, so some stories will be misplaced.
-- News from American towns called Lebanon is filtered out.
+- Stories must name Lebanon, or come from a Lebanese outlet and mention nothing foreign. News from
+  American towns called Lebanon is filtered out.
+- Outlets include MTV, LBCI, Al Jadeed, OTV, the National News Agency, Annahar, Elnashra, IMLebanon,
+  Lebanon Debate, VDL News, Al Akhbar, L'Orient-Le Jour, Ici Beyrouth and Naharnet, mostly through Google News.
 - Sources: Google News, Naharnet, Waze, Open-Meteo, USGS and Exchange Rate API. Check each
   one's terms before publishing the app or making money from it.
 

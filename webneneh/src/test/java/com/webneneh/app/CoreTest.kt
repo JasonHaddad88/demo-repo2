@@ -81,6 +81,36 @@ class CoreTest {
         assertEquals("غارات على لبنان", kept("غارات على لبنان | تلفزيون سوريا", "تلفزيون سوريا")!!.title)
     }
 
+    @Test fun lebaneseOutletsMustReportOnLebanon() {
+        fun yes(title: String, source: String) = assertTrue(title, Place.isLebanon(title, source))
+        fun no(title: String, source: String) = assertFalse(title, Place.isLebanon(title, source))
+        no("43 Dead and Injured in UAE Traffic Accident", "Daily Beirut")
+        no("قاض أميركي يوقف مؤقتاً ترحيل آلاف اللاجئين الصوماليين", "annahar.com")
+        no("أفغانستان تعلن تنفيذ ضربات جوية لمنشأة داخل باكستان", "annahar.com")
+        no("ترامب: على إيران أن تتصرف بعقلانية وإلا سنقضي عليها", "MTV Lebanon")
+        no("عاصفة مطرية تهدد أوسع حركة سفر في الولايات المتحدة منذ 20 عاما | AlMada - أخبار لبنان والعالم", "Howl.link")
+        no("Car crash in Israel kills two", "LBCI Lebanon")
+        no("قتلى بغرق سفينة قبالة سواحل طرابلس الليبية", "MTV Lebanon")
+        no("Clint Eastwood, géant de Hollywood, est mort à 96 ans", "L'Orient-Le Jour")
+        yes("28 طريقاً مقطوعاً.. ومطار بيروت معزول!", "IMLebanon")
+        yes("عدد من المحتجين قطعوا طريق الناعمة", "Elnashra")
+        yes("قطع طريق الحدث", "akhbaralyawm.com")
+        yes("ارتفاع بأسعار المحروقات...", "LBCI Lebanon")
+        yes("قتيل بحادث سير على أوتوستراد الميناء – طرابلس", "Lebanon ON")
+        yes("الدفاع المدني: إنقاذ شخصين سقطا عن سقالة", "IMLebanon")
+        yes("غارة إسرائيلية على بلدة حدودية", "MTV Lebanon")
+        yes("Lebanese family killed in Dubai crash", "Reuters")
+    }
+
+    @Test fun quietTopicsSurviveBusyDays() {
+        val m = LinkedHashMap<String, Item>()
+        repeat(2000) { i -> item("Politics story $i", i.toLong()).copy(link = "https://x.test/p$i", topics = setOf(Topic.POLITICS)).let { m[it.key] = it } }
+        val crash = item("Car crash in Zahle", 5000).copy(link = "https://x.test/crash").also { m[it.key] = it }
+        Retention.trim(m, now)
+        assertTrue(crash.key in m)
+        assertTrue(m.size < 1000)
+    }
+
     @Test fun oneEventAlertsOnce() {
         val a = item("قطع طريق قصقص احتجاجاً على توقيفات حادثة الكولا", 30)
         val b = item("بالفيديو: قطع طريق قصقص احتجاجاً على توقيفات الكولا!", 20)
@@ -115,7 +145,7 @@ class CoreTest {
     }
 
     @Test fun futureDatesAreClamped() {
-        val e = FeedParser.Entry("Lebanon news", "https://a.test", "X", now + 9_000_000)
+        val e = FeedParser.Entry("Cabinet meets in Lebanon", "https://a.test", "X", now + 9_000_000)
         assertEquals(now, Sources.toItems(Sources.FEEDS.first { it.id == "news-en" }, listOf(e), now)[0].time)
     }
 
