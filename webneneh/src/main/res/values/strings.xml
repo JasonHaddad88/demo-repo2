@@ -5,11 +5,12 @@
     <string name="tab_live">Live</string>
     <string name="tab_map">Map</string>
     <string name="tab_info">Info</string>
-    <string name="tab_settings">Alerts</string>
+    <string name="tab_settings">Settings</string>
     <string name="live_now">Live · updated just now</string>
     <string name="live_updated">Live · updated %1$s</string>
     <string name="offline">No connection</string>
-    <string name="offline_from">No connection · news from %1$s</string>
+    <string name="offline_from">No connection · last updated %1$s</string>
+    <string name="just_now">just now</string>
     <string name="connecting">Connecting…</string>
     <string name="empty_loading">Getting the latest news…</string>
     <string name="empty_offline">Can’t reach the news. Check your connection. Webneneh keeps trying.</string>
@@ -43,12 +44,10 @@
     <string name="em_civil_defence">Civil Defence</string>
     <string name="em_fire">Fire brigade</string>
     <string name="head_rate">US dollar</string>
-    <string name="one_dollar">1 USD</string>
-    <string name="lbp">%1$s LBP</string>
+    <string name="lbp_note">Lebanese pounds for 1 USD</string>
     <string name="rate_note">Published %1$s. Rates by Exchange Rate API. Street prices may differ.</string>
     <string name="head_weather">Weather now</string>
     <string name="weather_note" translatable="false">Open-Meteo.com</string>
-    <string name="weather_value">%1$d° · %2$s · wind %3$d km/h</string>
     <string name="sky_clear">Clear</string>
     <string name="sky_cloudy">Cloudy</string>
     <string name="sky_fog">Fog</string>
@@ -61,6 +60,14 @@
     <string name="record_hummus">2010: largest plate of hummus, about 10 tonnes</string>
     <string name="record_tabbouleh">2009: largest tabbouleh, 3,557 kg</string>
     <string name="records_note">Others may have broken these since. For the latest, choose “World records” in Live.</string>
+    <string name="head_theme">Appearance</string>
+    <string name="theme_auto">Auto</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_note">Auto follows your phone’s setting.</string>
+    <string name="head_alerts">Alerts</string>
+    <string name="wind_value">%1$s · wind %2$d km/h</string>
+    <string name="degrees" translatable="false">%1$d°</string>
     <string name="set_alerts">Notify me about new stories</string>
     <string name="set_alerts_note">Checks about every 15 minutes, even when the app is closed.</string>
     <string name="set_watch">Live watch</string>

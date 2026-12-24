@@ -5,6 +5,10 @@ import android.content.Context
 class Prefs(c: Context) {
     private val p = c.getSharedPreferences("prefs", Context.MODE_PRIVATE)
 
+    /** "auto" follows the phone; otherwise "light" or "dark". */
+    var theme: String
+        get() = p.getString("theme", null) ?: "auto"
+        set(v) = p.edit().putString("theme", v).apply()
     var alerts: Boolean
         get() = p.getBoolean("alerts", false)
         set(v) = p.edit().putBoolean("alerts", v).apply()

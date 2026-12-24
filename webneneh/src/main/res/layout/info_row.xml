@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:background="?android:attr/selectableItemBackground" android:gravity="center_vertical"
-    android:minHeight="48dp" android:paddingHorizontal="16dp" android:paddingVertical="8dp">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/card" android:gravity="center_vertical" android:minHeight="56dp"
+    android:paddingHorizontal="18dp" android:paddingVertical="10dp">
     <TextView android:id="@+id/left" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
-        android:textColor="@color/ink" android:textAlignment="viewStart" android:textSize="16sp" />
-    <TextView android:id="@+id/right" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginStart="12dp" android:fontFamily="sans-serif-medium" android:textColor="@color/ink" android:textSize="16sp" />
+        android:textAlignment="viewStart" android:textColor="@color/ink" android:textSize="16sp" />
+    <TextView android:id="@+id/right" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:textColor="@color/ink_soft" android:textSize="15sp" />
 </LinearLayout>

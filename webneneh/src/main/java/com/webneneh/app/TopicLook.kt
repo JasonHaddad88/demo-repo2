@@ -19,3 +19,15 @@ val Topic.color: Int
         Topic.RECORD -> R.color.gold
         else -> R.color.accent
     }
+
+val Topic.icon: Int
+    get() = when (this) {
+        Topic.ACCIDENT -> R.drawable.ic_accident
+        Topic.CLOSURE -> R.drawable.ic_closure
+        Topic.TRAFFIC -> R.drawable.ic_traffic
+        Topic.SECURITY -> R.drawable.ic_security
+        Topic.WEATHER -> R.drawable.ic_weather
+        Topic.ECONOMY -> R.drawable.ic_economy
+        Topic.RECORD -> R.drawable.ic_record
+        Topic.SPORT -> R.drawable.ic_sport
+    }

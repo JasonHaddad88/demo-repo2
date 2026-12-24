@@ -3,15 +3,21 @@ package com.webneneh.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
@@ -48,15 +54,38 @@ class MainActivity : Activity() {
     private val list by lazy { findViewById<ListView>(R.id.list) }
     private val status by lazy { findViewById<TextView>(R.id.status) }
     private val pill by lazy { findViewById<TextView>(R.id.newItems) }
+    private val pulse by lazy {
+        ObjectAnimator.ofFloat(findViewById(R.id.dot), View.ALPHA, 1f, 0.25f).apply {
+            duration = 900
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+        }
+    }
     private val map by lazy { findViewById<WebView>(R.id.web) }
     private val panels by lazy { listOf(R.id.livePanel, R.id.mapPanel, R.id.infoPanel, R.id.settingsPanel).map { findViewById<View>(it) } }
     private val tabs by lazy { listOf(R.id.tabLive, R.id.tabMap, R.id.tabInfo, R.id.tabSettings).map { findViewById<View>(it) } }
+
+    /** Applies the chosen theme on every Android version, leaving the phone's other settings alone. */
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        val night = when (Prefs(base).theme) {
+            "dark" -> Configuration.UI_MODE_NIGHT_YES
+            "light" -> Configuration.UI_MODE_NIGHT_NO
+            else -> return
+        }
+        applyOverrideConfiguration(Configuration().apply {
+            fontScale = 0f // 0 means "not overridden"; the default of 1 would undo larger text.
+            uiMode = (base.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        })
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         applyTestRoute()
         setContentView(R.layout.main)
+        // Android 8.0 cannot draw dark buttons on a light bar.
+        if (Build.VERSION.SDK_INT < 27) window.navigationBarColor = Color.BLACK
 
         tabs.forEachIndexed { i, t -> t.setOnClickListener { showTab(i) } }
         list.adapter = adapter
@@ -69,7 +98,7 @@ class MainActivity : Activity() {
             }
         })
         pill.setOnClickListener { list.setSelection(0) }
-        status.setOnClickListener { Repo.hurry(); refresh() }
+        findViewById<View>(R.id.statusRow).setOnClickListener { Repo.hurry(); refresh() }
 
         buildChips()
         buildMap()
@@ -99,6 +128,7 @@ class MainActivity : Activity() {
         Notifier.onScreen = false
         Repo.listener = null
         main.removeCallbacks(tick)
+        pulse.cancel()
         map.onPause()
         super.onStop()
     }
@@ -187,11 +217,12 @@ class MainActivity : Activity() {
         val last = Repo.lastNews
         val age = System.currentTimeMillis() - last
         val live = Repo.online && last > 0 && age < 5 * 60_000
-        status.isActivated = live
+        findViewById<View>(R.id.statusRow).isActivated = live
+        if (live != pulse.isStarted) { if (live) pulse.start() else { pulse.cancel(); findViewById<View>(R.id.dot).alpha = 1f } }
         status.text = when {
             live && age < 60_000 -> getString(R.string.live_now)
-            live -> getString(R.string.live_updated, NewsAdapter.ago(last))
-            last > 0 && !Repo.online -> getString(R.string.offline_from, NewsAdapter.ago(last))
+            live -> getString(R.string.live_updated, NewsAdapter.ago(this, last))
+            last > 0 && !Repo.online -> getString(R.string.offline_from, NewsAdapter.ago(this, last))
             !Repo.online -> getString(R.string.offline)
             else -> getString(R.string.connecting)
         }
@@ -203,9 +234,10 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun chip(parent: ViewGroup, text: Int): TextView {
+    private fun chip(parent: ViewGroup, text: Int, icon: Int = 0): TextView {
         val v = LayoutInflater.from(this).inflate(R.layout.chip, parent, false) as TextView
         v.setText(text)
+        v.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
         parent.addView(v)
         return v
     }
@@ -213,7 +245,7 @@ class MainActivity : Activity() {
     private fun buildChips() {
         val row = findViewById<ViewGroup>(R.id.chips)
         val options = listOf<Topic?>(null) + Topic.entries
-        val views = options.map { t -> chip(row, t?.label ?: R.string.topic_all) }
+        val views = options.map { t -> chip(row, t?.label ?: R.string.topic_all, t?.icon ?: 0) }
         fun mark() = views.forEachIndexed { i, v -> v.isSelected = options[i] == filter }
         views.forEachIndexed { i, v ->
             v.setOnClickListener { filter = options[i]; mark(); render(); list.setSelection(0) }
@@ -228,6 +260,7 @@ class MainActivity : Activity() {
         val row = findViewById<ViewGroup>(R.id.cities)
         City.entries.forEach { c -> chip(row, c.label).setOnClickListener { showCity(c) } }
         findViewById<View>(R.id.mapRetry).setOnClickListener { showCity(mapCity ?: City.BEIRUT) }
+        map.setBackgroundColor(getColor(R.color.page))
         map.settings.javaScriptEnabled = true
         map.settings.domStorageEnabled = true
         map.settings.allowFileAccess = false
@@ -268,7 +301,17 @@ class MainActivity : Activity() {
         val v = LayoutInflater.from(this).inflate(R.layout.info_row, parent, false)
         v.findViewById<TextView>(R.id.left).text = left
         v.findViewById<TextView>(R.id.right).text = right
-        if (onClick == null) { v.isClickable = false; v.background = null } else v.setOnClickListener { onClick() }
+        v.background = if (onClick == null) null else v.background
+        if (onClick != null) v.setOnClickListener { onClick() }
+        parent.addView(v)
+    }
+
+    private fun tile(parent: ViewGroup, label: String, value: String, detail: String, onClick: (() -> Unit)? = null) {
+        val v = LayoutInflater.from(this).inflate(R.layout.tile, parent, false)
+        v.findViewById<TextView>(R.id.label).text = label
+        v.findViewById<TextView>(R.id.value).text = value
+        v.findViewById<TextView>(R.id.detail).apply { text = detail; visibility = if (detail.isEmpty()) View.GONE else View.VISIBLE }
+        if (onClick != null) v.setOnClickListener { onClick() }
         parent.addView(v)
     }
 
@@ -278,17 +321,17 @@ class MainActivity : Activity() {
             removeAllViews()
             val r = Repo.rate
             if (r == null) infoRow(this, waiting, "")
-            else infoRow(this, getString(R.string.one_dollar), getString(R.string.lbp, NumberFormat.getIntegerInstance().format(r.lbpPerUsd))) {
+            else tile(this, getString(R.string.lbp_note), NumberFormat.getIntegerInstance().format(r.lbpPerUsd), "") {
                 open("https://www.exchangerate-api.com")
             }
         }
-        findViewById<TextView>(R.id.rateNote).text = Repo.rate?.let { getString(R.string.rate_note, NewsAdapter.ago(it.time)) }.orEmpty()
+        findViewById<TextView>(R.id.rateNote).text = Repo.rate?.let { getString(R.string.rate_note, NewsAdapter.ago(this, it.time)) }.orEmpty()
         findViewById<LinearLayout>(R.id.weather).apply {
             removeAllViews()
             val w = Repo.weather
             if (w == null) infoRow(this, waiting, "")
-            else for (x in w) infoRow(this, getString(x.city.label),
-                getString(R.string.weather_value, x.temp.roundToInt(), getString(Info.weatherText(x.code)), x.wind.roundToInt()))
+            else for (x in w) tile(this, getString(x.city.label), getString(R.string.degrees, x.temp.roundToInt()),
+                getString(R.string.wind_value, getString(Info.weatherText(x.code)), x.wind.roundToInt()))
         }
         findViewById<LinearLayout>(R.id.quakes).apply {
             removeAllViews()
@@ -296,7 +339,7 @@ class MainActivity : Activity() {
             when {
                 q == null -> infoRow(this, waiting, "")
                 q.isEmpty() -> infoRow(this, getString(R.string.no_quakes), "")
-                else -> for (x in q) infoRow(this, "%.1f · %s".format(x.magnitude, x.place), NewsAdapter.ago(x.time)) { open(x.url) }
+                else -> for (x in q) infoRow(this, "%.1f · %s".format(x.magnitude, x.place), NewsAdapter.ago(context, x.time)) { open(x.url) }
             }
         }
     }
@@ -305,7 +348,7 @@ class MainActivity : Activity() {
         val box = findViewById<LinearLayout>(R.id.emergency)
         listOf(R.string.em_police to "112", R.string.em_red_cross to "140", R.string.em_civil_defence to "125", R.string.em_fire to "175")
             .forEach { (name, number) ->
-                infoRow(box, getString(name), number) { launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) }
+                tile(box, getString(name), number, "") { launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) }
             }
         val records = findViewById<LinearLayout>(R.id.records)
         listOf(
@@ -317,6 +360,14 @@ class MainActivity : Activity() {
     // --- Settings --------------------------------------------------------------------------
 
     private fun buildSettings() {
+        val themes = findViewById<LinearLayout>(R.id.themes)
+        for ((code, label) in listOf("auto" to R.string.theme_auto, "light" to R.string.theme_light, "dark" to R.string.theme_dark)) {
+            chip(themes, label).apply {
+                (layoutParams as LinearLayout.LayoutParams).let { it.width = 0; it.weight = 1f }
+                isSelected = prefs.theme == code
+                setOnClickListener { if (prefs.theme != code) { prefs.theme = code; tellSystem(code); recreate() } }
+            }
+        }
         val options = findViewById<View>(R.id.alertOptions)
         fun showOptions() { options.visibility = if (prefs.alerts) View.VISIBLE else View.GONE }
         val watch = findViewById<Switch>(R.id.watch)
@@ -361,6 +412,15 @@ class MainActivity : Activity() {
                 } else if (next != prefs.langs) { prefs.langs = next; render(); refresh() }
             }
         }
+    }
+
+    /** Lets Android 12 and up draw the opening screen in the chosen theme too. */
+    private fun tellSystem(theme: String) {
+        if (Build.VERSION.SDK_INT >= 31) getSystemService(UiModeManager::class.java).setApplicationNightMode(when (theme) {
+            "dark" -> UiModeManager.MODE_NIGHT_YES
+            "light" -> UiModeManager.MODE_NIGHT_NO
+            else -> UiModeManager.MODE_NIGHT_AUTO
+        })
     }
 
     private fun check(parent: ViewGroup, text: String, on: Boolean, change: (Boolean) -> Unit): CheckBox {
