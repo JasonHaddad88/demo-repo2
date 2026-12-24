@@ -10,6 +10,9 @@ object Http {
 
     class Reply(val body: ByteArray?, val etag: String?, val modified: String?)
 
+    /** The site asked us to slow down. */
+    class Busy(code: Int) : IOException("HTTP $code")
+
     /** [Reply.body] is null when nothing changed since [etag] or [modified]. Throws on any failure. */
     fun get(url: String, etag: String? = null, modified: String? = null): Reply {
         val c = URL(TestRoute.of(url)).openConnection() as HttpURLConnection
@@ -21,6 +24,7 @@ object Http {
             modified?.let { c.setRequestProperty("If-Modified-Since", it) }
             val code = c.responseCode
             if (code == HttpURLConnection.HTTP_NOT_MODIFIED) return Reply(null, etag, modified)
+            if (code == 429 || code == HttpURLConnection.HTTP_UNAVAILABLE) throw Busy(code)
             if (code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code")
             val out = ByteArrayOutputStream()
             c.inputStream.use { input ->

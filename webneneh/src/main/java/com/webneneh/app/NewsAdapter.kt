@@ -24,6 +24,8 @@ class NewsAdapter : BaseAdapter() {
 
     private fun isUrgent(item: Item) =
         item.topics.any { it == Topic.ACCIDENT || it == Topic.CLOSURE || it == Topic.SECURITY } &&
+            // A headline asking a question is comment, not breaking news.
+            '?' !in item.title && '؟' !in item.title &&
             System.currentTimeMillis() - item.time < 60 * 60_000
 
     override fun getView(i: Int, old: View?, parent: ViewGroup): View {
@@ -39,7 +41,7 @@ class NewsAdapter : BaseAdapter() {
             if (!lead) {
                 val color = c.getColor(t?.color ?: R.color.ink_soft)
                 imageTintList = ColorStateList.valueOf(color)
-                backgroundTintList = ColorStateList.valueOf((color and 0xFFFFFF) or 0x24000000)
+                backgroundTintList = ColorStateList.valueOf((color and 0xFFFFFF) or (c.resources.getInteger(R.integer.badge_alpha) shl 24))
             }
         }
         v.findViewById<TextView>(R.id.topic).apply {

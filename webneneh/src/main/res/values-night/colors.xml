@@ -1,14 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="page">#0A0F0D</color>
-    <color name="card">#161E1A</color>
-    <color name="ink">#EDF4F0</color>
-    <color name="ink_soft">#9FB0A8</color>
-    <color name="accent">#5CD6A2</color>
-    <color name="accent_soft">#1F4435</color>
-    <color name="on_accent">#04261A</color>
+    <color name="page">#0A0F0B</color>
+    <color name="card">#151D17</color>
+    <color name="ink">#EDF4EE</color>
+    <color name="ink_soft">#9FB1A3</color>
+    <color name="accent">#3CBF70</color>
+    <color name="accent_soft">#1C4429</color>
+    <color name="on_accent">#04240F</color>
     <color name="live">#FF7A84</color>
     <color name="road">#FFB067</color>
     <color name="gold">#E8C547</color>
     <color name="lead">#8E1226</color>
+    <color name="lead_ink">@color/live</color>
+    <color name="chip_selected_text">@color/accent</color>
+    <integer name="badge_alpha">255</integer>
 </resources>

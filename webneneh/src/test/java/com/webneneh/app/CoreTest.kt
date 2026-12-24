@@ -98,6 +98,14 @@ class CoreTest {
         differ("غارة إسرائيلية تستهدف بلدة عيتا الشعب", "غارة إسرائيلية تستهدف بلدة كفركلا")
     }
 
+    @Test fun waitsWhenASiteSaysItIsBusy() {
+        val s = Schedule(90_000)
+        s.failed(0, busy = true)
+        s.hurry(1_000)
+        assertFalse(s.isDue(Schedule.BUSY_MS - 1))
+        assertTrue(s.isDue(Schedule.BUSY_MS))
+    }
+
     @Test fun dropsAmericanTownsCalledLebanon() {
         assertFalse(Sources.isAboutTheCountry("Crash closes road in Lebanon County", "WGAL"))
         assertFalse(Sources.isAboutTheCountry("Lebanon, Pa. police seek suspect", "abc27"))

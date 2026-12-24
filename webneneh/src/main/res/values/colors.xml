@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="page">#EDF2EF</color>
+    <color name="page">#EEF3EC</color>
     <color name="card">#FFFFFF</color>
-    <color name="ink">#0E1A15</color>
-    <color name="ink_soft">#50605A</color>
-    <color name="accent">#0B6B47</color>
-    <color name="accent_soft">#CFE8DC</color>
+    <color name="ink">#101A12</color>
+    <color name="ink_soft">#4F5F52</color>
+    <color name="accent">#00703C</color>
+    <color name="accent_soft">#CBE8D3</color>
     <color name="on_accent">#FFFFFF</color>
     <color name="live">#C4122F</color>
     <color name="road">#9A4A00</color>
     <color name="gold">#7A5B00</color>
     <color name="lead">#B80F2A</color>
+    <!-- Icon and topic on the lead story. -->
+    <color name="lead_ink">#FFFFFF</color>
+    <color name="chip_selected_text">@color/on_accent</color>
+    <!-- How strongly story icons tint their badge: a pale fill here, a full-strength outline in dark mode. -->
+    <integer name="badge_alpha">36</integer>
 </resources>

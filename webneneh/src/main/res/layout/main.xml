@@ -27,7 +27,7 @@
                     android:padding="32dp" android:textColor="@color/ink_soft" android:textSize="16sp" />
                 <TextView android:id="@+id/newItems" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|center_horizontal"
                     android:layout_marginTop="10dp" android:background="@drawable/pill" android:elevation="3dp" android:fontFamily="sans-serif-medium"
-                    android:gravity="center" android:minHeight="44dp" android:paddingHorizontal="18dp" android:textColor="@color/on_accent" android:textSize="15sp" android:visibility="gone" />
+                    android:gravity="center" android:minHeight="44dp" android:paddingHorizontal="18dp" android:textColor="@color/chip_selected_text" android:textSize="15sp" android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
 

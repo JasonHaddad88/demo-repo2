@@ -64,7 +64,7 @@ update an app signed with a different key, so uninstall the old copy first.
 Live news and alerts for Lebanon, in Arabic, English and French. Source in [`webneneh/`](webneneh).
 
 - **Live:** headlines from public news feeds, sorted into accidents, road closures, traffic,
-  security, weather and fires, economy, world records and sport. Checked every 1 to 3 minutes
+  security and protests, weather and fires, economy, world records, sport and politics. Checked every 1 to 3 minutes
   while the app is open (world records hourly).
 - **Map:** the Waze live map for eight cities, with jams, accidents and closures reported by drivers.
 - **Info:** emergency numbers, the dollar rate, weather and recent earthquakes.

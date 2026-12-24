@@ -115,7 +115,7 @@ object Repo {
             true
         } catch (e: Exception) {
             Log.w("Repo", "${t.id}: $e")
-            s.failed(SystemClock.elapsedRealtime())
+            s.failed(SystemClock.elapsedRealtime(), e is Http.Busy)
             false
         }
     }
