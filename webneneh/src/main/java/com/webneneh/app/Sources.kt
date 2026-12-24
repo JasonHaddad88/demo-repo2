@@ -9,7 +9,7 @@ class Feed(
     val lang: String,
     val name: String?,
     val everySec: Long,
-    /** Set when the search itself guarantees the topic. */
+    /** Only headlines on this topic are kept. */
     val topic: Topic? = null
 )
 
@@ -52,13 +52,32 @@ object Sources {
         return AMERICAN.none { it in t } || COUNTRY.any { it in t }
     }
 
+    /** Automatic pages that are not news. */
+    private val JUNK = listOf("spaceref")
+
+    /** Some outlets are listed by their web address. */
+    private fun cleanSource(s: String) = s.trim().removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
+
+    /** Drops the outlet's own name from the end: "Headline | Outlet". */
+    private fun cleanTitle(s: String, source: String): String {
+        val t = s.trim()
+        for (sep in listOf(" | ", " - ", " – ")) if (t.endsWith(sep + source)) return t.removeSuffix(sep + source).trim()
+        return t
+    }
+
     fun toItems(feed: Feed, entries: List<FeedParser.Entry>, now: Long): List<Item> = entries.mapNotNull { e ->
-        val source = e.source.ifEmpty { feed.name ?: return@mapNotNull null }
-        val title = e.title.removeSuffix(" - $source").trim()
+        val source = cleanSource(e.source.ifEmpty { feed.name ?: return@mapNotNull null })
+        val title = cleanTitle(e.title.removeSuffix(" - ${e.source}"), source)
         if (title.isEmpty() || (feed.lang == "en" && !isAboutTheCountry(title, source))) return@mapNotNull null
+        if (JUNK.any { it in source.lowercase() } || !Place.isLebanon(title, source)) {
+            // The general news search is already about Lebanon, even when the headline does not say so.
+            if (!feed.id.startsWith("news-") || JUNK.any { it in source.lowercase() }) return@mapNotNull null
+        }
         // An undated item cannot be shown as "live", and a clock ahead of ours must not pin it on top.
         val time = minOf(e.time ?: return@mapNotNull null, now)
-        val topics = Topic.of(title)
-        Item(title, e.link, source, time, feed.lang, if (feed.topic == null) topics else topics + feed.topic)
+        // Never file a story from abroad under, say, accidents: that could set off an alert.
+        val topics = if (Place.isLebanon(title, source)) Topic.of(title) else emptySet()
+        if (feed.topic != null && feed.topic !in topics) return@mapNotNull null
+        Item(title, e.link, source, time, feed.lang, topics)
     }
 }

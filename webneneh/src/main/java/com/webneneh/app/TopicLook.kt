@@ -10,6 +10,7 @@ val Topic.label: Int
         Topic.ECONOMY -> R.string.topic_economy
         Topic.RECORD -> R.string.topic_record
         Topic.SPORT -> R.string.topic_sport
+        Topic.POLITICS -> R.string.topic_politics
     }
 
 val Topic.color: Int
@@ -30,4 +31,5 @@ val Topic.icon: Int
         Topic.ECONOMY -> R.drawable.ic_economy
         Topic.RECORD -> R.drawable.ic_record
         Topic.SPORT -> R.drawable.ic_sport
+        Topic.POLITICS -> R.drawable.ic_politics
     }

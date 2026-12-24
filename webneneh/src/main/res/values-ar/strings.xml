@@ -19,10 +19,11 @@
     <string name="topic_accident">حوادث سير</string>
     <string name="topic_closure">طرق مقطوعة</string>
     <string name="topic_traffic">زحمة سير</string>
-    <string name="topic_security">أمن</string>
+    <string name="topic_security">أمن واحتجاجات</string>
     <string name="topic_weather">طقس وحرائق</string>
     <string name="topic_economy">اقتصاد</string>
     <string name="topic_record">أرقام قياسية</string>
+    <string name="topic_politics">سياسة</string>
     <string name="topic_sport">رياضة</string>
     <string name="city_beirut">بيروت</string>
     <string name="city_tripoli">طرابلس</string>

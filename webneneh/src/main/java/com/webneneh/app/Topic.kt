@@ -3,7 +3,11 @@ package com.webneneh.app
 import java.text.Normalizer
 
 /** What a headline is about. Judged from its words in Arabic, English and French. */
-enum class Topic(private val words: List<String>) {
+enum class Topic(
+    private val words: List<String>,
+    /** Also matches when a word from each list appears, in any order: "blocks" with "roads". */
+    private val pairs: Pair<List<String>, List<String>>? = null
+) {
     ACCIDENT(listOf(
         "حادث سير", "حوادث سير", "حادث مروع", "حادث صدم", "تصادم", "انقلاب سياره", "انقلاب شاحنه", "دهس", "اصطدام",
         "car crash", "road crash", "traffic accident", "road accident", "car accident", "bus crash", "collision",
@@ -17,6 +21,14 @@ enum class Topic(private val words: List<String>) {
         "blocking road", "closed to traffic", "road reopen", "highway closed",
         "route coupee", "routes coupees", "route fermee", "routes fermees", "route bloquee", "routes bloquees",
         "fermeture de la route", "bloquent la route", "coupent la route"
+    ), listOf(
+        "block", "blocks", "blocked", "blocking", "reopen", "reopens", "reopened", "reopening", "roadblock",
+        "قطع", "يقطع", "يقطعون", "قطعوا", "اقفال", "اغلاق", "فتح", "مقطوع", "مقطوعه",
+        "bloque", "bloquent", "bloquee", "bloquees", "coupee", "coupees", "coupent", "fermee", "fermees", "rouvre", "rouverte"
+    ) to listOf(
+        "road", "roads", "highway", "highways", "street", "streets", "motorway",
+        "طريق", "طرق", "طرقا", "طرقات", "الطرقات", "اوتوستراد", "السير", "جسر", "نفق",
+        "route", "routes", "autoroute"
     )),
     TRAFFIC(listOf(
         "زحمه سير", "زحمه خانقه", "ازدحام", "حركه المرور", "حركه السير", "التحكم المروري", "عجقه",
@@ -24,10 +36,10 @@ enum class Topic(private val words: List<String>) {
         "embouteillage", "bouchon", "circulation dense", "trafic routier"
     )),
     SECURITY(listOf(
-        "غاره", "غارات", "قصف", "مسيره اسرائيليه", "اطلاق نار", "انفجار", "اشتباك", "جريمه", "توقيف", "الجيش اللبناني", "قوي الامن", "سرقه", "خطف",
+        "غاره", "غارات", "قصف", "مسيره اسرائيليه", "اطلاق نار", "انفجار", "اشتباك", "جريمه", "توقيف", "الجيش اللبناني", "قوي الامن", "سرقه", "خطف", "احتجاج", "محتج", "تظاهر", "متظاهر", "اعتصام",
         "airstrike", "air strike", "israeli strike", "drone strike", "shelling", "shooting", "gunfire", "explosion",
-        "clashes", "arrested", "murder", "kidnap", "lebanese army", "ceasefire", "evacuation",
-        "frappe", "bombardement", "tirs", "explosion", "fusillade", "affrontements", "arrete", "meurtre", "armee libanaise", "cessez le feu"
+        "clashes", "arrested", "murder", "kidnap", "lebanese army", "ceasefire", "evacuation", "protest", "demonstrat", "sit in",
+        "frappe", "bombardement", "tirs", "explosion", "fusillade", "affrontements", "arrete", "meurtre", "armee libanaise", "cessez le feu", "manifestation", "manifestant", "mobilisation"
     )),
     WEATHER(listOf(
         "الطقس", "عاصفه", "منخفض جوي", "امطار", "ثلوج", "سيول", "فيضان", "موجه حر", "حريق", "حرائق", "زلزال", "هزه ارضيه", "انهيار صخور",
@@ -37,7 +49,7 @@ enum class Topic(private val words: List<String>) {
     ECONOMY(listOf(
         "الدولار", "سعر الصرف", "المحروقات", "البنزين", "المازوت", "مصرف لبنان", "المصارف", "اقتصاد", "الكهرباء", "الموازنه", "رواتب",
         "dollar", "exchange rate", "fuel price", "gasoline", "diesel", "central bank", "banque du liban", "banks", "economy", "economic", "electricity", "budget", "inflation", "imf",
-        "taux de change", "carburant", "essence", "banques", "economie", "economique", "electricite", "fmi"
+        "taux de change", "carburant", "prix de l essence", "banques", "economie", "economique", "electricite", "fmi"
     )),
     RECORD(listOf(
         "غينيس", "رقم قياسي", "رقما قياسيا", "الارقام القياسيه",
@@ -48,8 +60,16 @@ enum class Topic(private val words: List<String>) {
         "كره القدم", "كره السله", "مباراه", "بطوله", "منتخب", "الدوري",
         "football", "basketball", "fiba", "fifa", "championship", "olympic", "tournament",
         "basket", "championnat", "tournoi", "olympique"
+    )),
+    // Last, so that a more specific topic is the one shown.
+    POLITICS(listOf(
+        "حزب الله", "الحكومه", "حكومه", "مجلس النواب", "النواب", "وزير", "وزراء", "رئيس", "الرئيس", "انتخابات", "عون", "بري", "سفير", "سفراء", "السياده", "سياده", "مفاوضات", "دبلوماسي", "الاممي",
+        "hezbollah", "parliament", "cabinet", "minister", "president", "government", "election", "diplomat", "ambassador", "negotiation", "normalization", "disarmament", "sovereignty", "salam", "aoun", "berri", "indictment",
+        "parlement", "gouvernement", "ministre", "elections", "diplomatie", "ambassadeur", "negociations", "desarmement", "souverainete"
     ));
 
+    private val first by lazy { pairs?.first.orEmpty().map { " ${normalize(it).trim()} " } }
+    private val second by lazy { pairs?.second.orEmpty().map { " ${normalize(it).trim()} " } }
     private val needles by lazy { words.map { " " + normalize(it).trim() } }
 
     companion object {
@@ -66,12 +86,40 @@ enum class Topic(private val words: List<String>) {
             return " " + t.replace(GAPS, " ").trim() + " "
         }
 
+        fun withoutArabicPrefixes(normalized: String) = normalized.replace(ARABIC_PREFIX, " ")
+
+        private fun tokens(s: String) = withoutArabicPrefixes(normalize(s)).trim().split(' ').filter { it.length >= 3 }.toSet()
+
+        /** Words that many unrelated headlines share: "crash", "road", "killed". */
+        private val COMMON by lazy {
+            entries.flatMap { t -> (t.words + t.pairs?.first.orEmpty() + t.pairs?.second.orEmpty()).flatMap(::tokens) }.toSet() + tokens(
+                "killed dead injured wounded people one two three four five after near morning evening breaking video " +
+                "قتيل قتلى قتيلان جريح جرحى جريحان وفاة عاجل بالفيديو بالصور على الى قرب بعد نتيجة صباح مساء اليوم " +
+                "mort morts blesse blesses deux trois apres pres dans sur une des les"
+            )
+        }
+
+        /**
+         * True when two headlines clearly report one event. Errs towards false, because a repeated
+         * alert is a nuisance but a missing one could matter.
+         */
+        fun sameEvent(a: String, b: String): Boolean {
+            val placesA = Place.namedIn(a)
+            val placesB = Place.namedIn(b)
+            if (placesA.isNotEmpty() && placesB.isNotEmpty() && placesA.none { it in placesB }) return false
+            val x = tokens(a) - COMMON
+            val y = tokens(b) - COMMON
+            val short = minOf(x.size, y.size)
+            return short >= 3 && x.count { it in y } >= 0.75 * short
+        }
+
         fun of(title: String): Set<Topic> {
-            val t = normalize(title)
+            val t = normalize(title).replace(" traffick", " smuggl")
             // Arabic glues "and", "in", "the" onto words, so look at the bare forms as well.
-            val bare = t.replace(ARABIC_PREFIX, " ")
+            val bare = withoutArabicPrefixes(t)
             return entries.filterTo(LinkedHashSet()) { topic ->
-                topic.needles.any { it in t || it in bare }
+                topic.needles.any { it in t || it in bare } ||
+                    (topic.first.any { it in t || it in bare } && topic.second.any { it in t || it in bare })
             }
         }
     }

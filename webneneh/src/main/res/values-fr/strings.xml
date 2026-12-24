@@ -19,10 +19,11 @@
     <string name="topic_accident">Accidents</string>
     <string name="topic_closure">Routes coupées</string>
     <string name="topic_traffic">Trafic</string>
-    <string name="topic_security">Sécurité</string>
+    <string name="topic_security">Sécurité et manifestations</string>
     <string name="topic_weather">Météo et incendies</string>
     <string name="topic_economy">Économie</string>
     <string name="topic_record">Records du monde</string>
+    <string name="topic_politics">Politique</string>
     <string name="topic_sport">Sport</string>
     <string name="city_beirut">Beyrouth</string>
     <string name="city_tripoli">Tripoli</string>

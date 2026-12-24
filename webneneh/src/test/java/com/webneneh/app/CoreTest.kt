@@ -57,7 +57,45 @@ class CoreTest {
         has(Topic.SECURITY, "غارة إسرائيلية على جنوب لبنان")
         has(Topic.ECONOMY, "ارتفاع أسعار المحروقات والبنزين")
         has(Topic.RECORD, "لبنان يدخل موسوعة غينيس بأكبر صحن حمص")
-        assertEquals(emptySet<Topic>(), Topic.of("Cabinet meets in Baabda"))
+        assertEquals(emptySet<Topic>(), Topic.of("Concert tonight in Byblos"))
+    }
+
+    @Test fun realHeadlinesFromDecember2026() {
+        fun has(t: Topic, s: String) = assertTrue("$t should match: $s -> ${Topic.of(s)}", t in Topic.of(s))
+        has(Topic.CLOSURE, "Hezbollah blocks Beirut roads for hours")
+        has(Topic.CLOSURE, "لبنان.. «حزب الله» يقطع طرقًا رئيسية في بيروت والبقاع")
+        has(Topic.CLOSURE, "Lebanese army reopens major roads as Hezbollah protests enter 23rd day")
+        has(Topic.CLOSURE, "التحكم المروري: إعادة فتح أوتوستراد زياد الرحباني بالاتجاهين")
+        has(Topic.SECURITY, "Lebanon Erupts in Protests as Hezbollah Disarmament Row Escalates")
+        assertFalse(Topic.TRAFFIC in Topic.of("Lebanese police bust drug trafficking ring"))
+
+        val roads = Sources.FEEDS.first { it.id == "roads-ar" }
+        fun kept(title: String, source: String) =
+            Sources.toItems(roads, listOf(FeedParser.Entry("$title - $source", "https://a.test", source, now)), now).singleOrNull()
+        assertNull(kept("حريق في ناقلة نفط شرق هرمز إثر اصطدامها بلغم", "Lebanon ON"))
+        assertNull(kept("شرطة إمارة الشارقة: حادث سير يسفر عن وفاة 12 وإصابة 31", "annahar.com"))
+        assertNull(kept("وفاة لاعب مغربي بحادث سير", "aljadeed"))
+        assertNull(kept("Un jeune de 21 ans meurt dans un accident de la circulation", "Outre-mer La 1ère"))
+        assertNotNull(kept("قطع طريق الحدث", "https://www.akhbaralyawm.com/"))
+        assertEquals("akhbaralyawm.com", kept("قطع طريق الحدث", "https://www.akhbaralyawm.com/")!!.source)
+        assertEquals("غارات على لبنان", kept("غارات على لبنان | تلفزيون سوريا", "تلفزيون سوريا")!!.title)
+    }
+
+    @Test fun oneEventAlertsOnce() {
+        val a = item("قطع طريق قصقص احتجاجاً على توقيفات حادثة الكولا", 30)
+        val b = item("بالفيديو: قطع طريق قصقص احتجاجاً على توقيفات الكولا!", 20)
+        val c = item("قطع طريق المطار", 10)
+        val topics = setOf(Topic.CLOSURE)
+        assertEquals(listOf(c, a), Alerts.pick(listOf(a, b, c), emptySet(), topics, emptyList(), now))
+        assertEquals(listOf(c), Alerts.pick(listOf(a, b, c), setOf(a.key), topics, emptyList(), now))
+    }
+
+    @Test fun differentEventsAreNeverMerged() {
+        fun differ(x: String, y: String) = assertFalse("$x / $y", Topic.sameEvent(x, y))
+        differ("Car crash in Batroun", "Car crash in Zahle")
+        differ("Two killed in car crash on Damour highway", "Two killed in car crash on Jiyeh highway")
+        differ("قتيل وجريحان في حادث سير على أوتوستراد جونية", "قتيل وجريحان في حادث سير على أوتوستراد الدامور")
+        differ("غارة إسرائيلية تستهدف بلدة عيتا الشعب", "غارة إسرائيلية تستهدف بلدة كفركلا")
     }
 
     @Test fun dropsAmericanTownsCalledLebanon() {

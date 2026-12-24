@@ -21,10 +21,11 @@
     <string name="topic_accident">Accidents</string>
     <string name="topic_closure">Road closures</string>
     <string name="topic_traffic">Traffic</string>
-    <string name="topic_security">Security</string>
+    <string name="topic_security">Security &amp; protests</string>
     <string name="topic_weather">Weather &amp; fires</string>
     <string name="topic_economy">Economy</string>
     <string name="topic_record">World records</string>
+    <string name="topic_politics">Politics</string>
     <string name="topic_sport">Sport</string>
     <string name="city_beirut">Beirut</string>
     <string name="city_tripoli">Tripoli</string>

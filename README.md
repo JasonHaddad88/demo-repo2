@@ -56,3 +56,29 @@ Needs JDK 17+, Gradle 8.13+ and the Android SDK (platform 36).
 
 The APK is signed with the debug key of the machine that builds it. Android refuses to
 update an app signed with a different key, so uninstall the old copy first.
+
+---
+
+# Webneneh (Android)
+
+Live news and alerts for Lebanon, in Arabic, English and French. Source in [`webneneh/`](webneneh).
+
+- **Live:** headlines from public news feeds, sorted into accidents, road closures, traffic,
+  security, weather and fires, economy, world records and sport. Checked every 1 to 3 minutes
+  while the app is open (world records hourly).
+- **Map:** the Waze live map for eight cities, with jams, accidents and closures reported by drivers.
+- **Info:** emergency numbers, the dollar rate, weather and recent earthquakes.
+- **Settings:** light, dark or automatic theme, alerts by topic, place or word, and news languages.
+
+## Good to know
+
+- Phones fetch everything straight from the sources; there is no Webneneh server. Alerts therefore
+  come from checking: about every 15 minutes, or every 2 minutes with **Live watch** on.
+- Topics are guessed from the words in each headline, so some stories will be misplaced.
+- News from American towns called Lebanon is filtered out.
+- Sources: Google News, Naharnet, Waze, Open-Meteo, USGS and Exchange Rate API. Check each
+  one's terms before publishing the app or making money from it.
+
+## Build
+
+    gradle :webneneh:testDebugUnitTest :webneneh:assembleRelease
