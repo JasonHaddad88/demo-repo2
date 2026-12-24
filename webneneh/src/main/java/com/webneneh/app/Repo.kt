@@ -1,0 +1,154 @@
+package com.webneneh.app
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.locks.ReentrantLock
+
+/** Everything the app knows, shared by the screen and the background checks. */
+object Repo {
+    private lateinit var file: File
+    private lateinit var prefs: Prefs
+    private val main = Handler(Looper.getMainLooper())
+    private val pool = Executors.newFixedThreadPool(5)
+    private val refreshing = ReentrantLock()
+    private val schedules = HashMap<String, Schedule>()
+    private val items = LinkedHashMap<String, Item>()
+
+    /** Wall-clock time of the last successful news check, or 0. */
+    @Volatile var lastNews = 0L
+        private set
+    /** False after a round in which no news source answered. */
+    @Volatile var online = true
+        private set
+    @Volatile var weather: List<Weather>? = null
+        private set
+    @Volatile var quakes: List<Quake>? = null
+        private set
+    @Volatile var rate: Rate? = null
+        private set
+    @Volatile var infoFailed = false
+        private set
+
+    /** Main thread. Called after anything changes. */
+    var listener: (() -> Unit)? = null
+
+    fun init(c: Context) {
+        file = File(c.filesDir, "news.json")
+        prefs = Prefs(c)
+        try {
+            if (file.exists()) {
+                val o = JSONObject(file.readText())
+                lastNews = o.getLong("time")
+                val a = o.getJSONArray("items")
+                for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i)).let { items[it.key] = it }
+            }
+        } catch (e: Exception) {
+            Log.w("Repo", "Saved news unreadable, starting fresh", e)
+            items.clear()
+        }
+    }
+
+    fun list(): List<Item> {
+        val langs = prefs.langs
+        return synchronized(items) { items.values.filter { it.lang in langs } }.sortedByDescending { it.time }
+    }
+
+    private class Task(val id: String, val everyMs: Long, val isNews: Boolean, val url: String, val apply: (ByteArray) -> Unit)
+
+    private fun tasks(): List<Task> {
+        val langs = prefs.langs
+        return Sources.FEEDS.filter { it.lang in langs }.map { f ->
+            Task(f.id, f.everySec * 1000, true, f.url) { body ->
+                merge(Sources.toItems(f, FeedParser.parse(body.inputStream()), System.currentTimeMillis()))
+            }
+        } + listOf(
+            Task("weather", 10 * 60_000, false, Info.WEATHER_URL) { weather = Info.weather(String(it)) },
+            Task("quakes", 5 * 60_000, false, Info.QUAKES_URL) { quakes = Info.quakes(String(it)) },
+            Task("rate", 60 * 60_000, false, Info.RATE_URL) { rate = Info.rate(String(it)) }
+        )
+    }
+
+    private fun schedule(t: Task) = synchronized(schedules) { schedules.getOrPut(t.id) { Schedule(t.everyMs) } }
+
+    /** Asks for fresh news now rather than at the next due time. */
+    fun hurry() {
+        val now = SystemClock.elapsedRealtime()
+        tasks().forEach { schedule(it).hurry(now) }
+    }
+
+    /** Checks every source that is due and waits for the answers. Not for the main thread. */
+    fun refresh(newsOnly: Boolean = false) {
+        if (!refreshing.tryLock()) return
+        try {
+            val now = SystemClock.elapsedRealtime()
+            val due = tasks().filter { (it.isNews || !newsOnly) && schedule(it).isDue(now) }
+            if (due.isEmpty()) return
+            val results = pool.invokeAll(due.map { t -> Callable { t to run(t) } }).map { it.get() }
+            val news = results.filter { it.first.isNews }
+            if (news.isNotEmpty()) {
+                online = news.any { it.second }
+                if (online) { lastNews = System.currentTimeMillis(); save() }
+            }
+            results.filter { !it.first.isNews }.let { r -> if (r.isNotEmpty()) infoFailed = r.any { !it.second } }
+            main.post { listener?.invoke() }
+        } finally { refreshing.unlock() }
+    }
+
+    private fun run(t: Task): Boolean {
+        val s = schedule(t)
+        return try {
+            val r = Http.get(t.url, s.etag, s.modified)
+            if (r.body != null) {
+                t.apply(r.body)
+                s.etag = r.etag
+                s.modified = r.modified
+            }
+            s.succeeded(SystemClock.elapsedRealtime())
+            true
+        } catch (e: Exception) {
+            Log.w("Repo", "${t.id}: $e")
+            s.failed(SystemClock.elapsedRealtime())
+            false
+        }
+    }
+
+    private fun merge(fresh: List<Item>) = synchronized(items) {
+        for (i in fresh) {
+            val old = items[i.key]
+            items[i.key] = if (old == null) i else old.copy(topics = old.topics + i.topics)
+        }
+        Retention.trim(items, System.currentTimeMillis())
+    }
+
+    private fun save() {
+        val a = JSONArray()
+        synchronized(items) { items.values.forEach { a.put(it.toJson()) } }
+        try {
+            val tmp = File(file.path + ".tmp")
+            tmp.writeText(JSONObject().put("time", lastNews).put("items", a).toString())
+            tmp.renameTo(file)
+        } catch (e: Exception) { Log.w("Repo", "Could not save news", e) }
+    }
+}
+
+object Retention {
+    private const val WEEK = 7 * 24 * 3600_000L
+    private const val MAX_NEWS = 600
+    private const val MAX_RECORDS = 80
+
+    /** Keeps a week of news. Records are rare, so those are kept regardless of age. */
+    fun trim(items: MutableMap<String, Item>, now: Long) {
+        val sorted = items.values.sortedByDescending { it.time }
+        val (records, news) = sorted.partition { Topic.RECORD in it.topics }
+        val keep = (news.filter { now - it.time < WEEK }.take(MAX_NEWS) + records.take(MAX_RECORDS)).map { it.key }.toSet()
+        items.keys.retainAll(keep)
+    }
+}

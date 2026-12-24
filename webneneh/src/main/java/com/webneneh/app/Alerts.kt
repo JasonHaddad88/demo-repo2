@@ -1,0 +1,22 @@
+package com.webneneh.app
+
+/** Decides which stories deserve a notification. */
+object Alerts {
+    const val MAX_AGE_MS = 3 * 60 * 60 * 1000L
+
+    fun parseWords(s: String): List<String> =
+        s.split(',', '،', '\n').map { Topic.normalize(it).trim() }.filter { it.length >= 2 }.distinct()
+
+    fun matches(item: Item, topics: Set<Topic>, words: List<String>): Boolean {
+        if (item.topics.any { it in topics }) return true
+        val t = Topic.normalize(item.title)
+        return words.any { w ->
+            // Latin words must start a word; Arabic ones may carry a prefix such as "in" or "the".
+            if (w.first() in '\u0600'..'\u06FF') w in t else " $w" in t
+        }
+    }
+
+    fun pick(items: List<Item>, known: Set<String>, topics: Set<Topic>, words: List<String>, now: Long) =
+        items.filter { it.key !in known && now - it.time <= MAX_AGE_MS && matches(it, topics, words) }
+            .sortedByDescending { it.time }
+}

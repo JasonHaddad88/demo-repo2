@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name" translatable="false">Webneneh</string>
+    <string name="turn_off">Turn off</string>
+    <string name="tab_live">Live</string>
+    <string name="tab_map">Map</string>
+    <string name="tab_info">Info</string>
+    <string name="tab_settings">Alerts</string>
+    <string name="live_now">Live · updated just now</string>
+    <string name="live_updated">Live · updated %1$s</string>
+    <string name="offline">No connection</string>
+    <string name="offline_from">No connection · news from %1$s</string>
+    <string name="connecting">Connecting…</string>
+    <string name="empty_loading">Getting the latest news…</string>
+    <string name="empty_offline">Can’t reach the news. Check your connection. Webneneh keeps trying.</string>
+    <string name="empty_topic">Nothing on this topic in the past week.</string>
+    <string name="empty_none">No news yet.</string>
+    <string name="source_time" translatable="false">%1$s · %2$s</string>
+    <string name="topic_all">All</string>
+    <string name="topic_accident">Accidents</string>
+    <string name="topic_closure">Road closures</string>
+    <string name="topic_traffic">Traffic</string>
+    <string name="topic_security">Security</string>
+    <string name="topic_weather">Weather &amp; fires</string>
+    <string name="topic_economy">Economy</string>
+    <string name="topic_record">World records</string>
+    <string name="topic_sport">Sport</string>
+    <string name="city_beirut">Beirut</string>
+    <string name="city_tripoli">Tripoli</string>
+    <string name="city_jounieh">Jounieh</string>
+    <string name="city_saida">Saida</string>
+    <string name="city_tyre">Tyre</string>
+    <string name="city_zahle">Zahle</string>
+    <string name="city_baalbek">Baalbek</string>
+    <string name="city_nabatieh">Nabatieh</string>
+    <string name="map_failed">Can’t load the live traffic map. Check your connection.</string>
+    <string name="try_again">Try again</string>
+    <string name="loading">Loading…</string>
+    <string name="unavailable">Not available right now. Trying again.</string>
+    <string name="head_emergency">Emergency numbers</string>
+    <string name="em_police">Police</string>
+    <string name="em_red_cross">Red Cross ambulance</string>
+    <string name="em_civil_defence">Civil Defence</string>
+    <string name="em_fire">Fire brigade</string>
+    <string name="head_rate">US dollar</string>
+    <string name="one_dollar">1 USD</string>
+    <string name="lbp">%1$s LBP</string>
+    <string name="rate_note">Published %1$s. Rates by Exchange Rate API. Street prices may differ.</string>
+    <string name="head_weather">Weather now</string>
+    <string name="weather_note" translatable="false">Open-Meteo.com</string>
+    <string name="weather_value">%1$d° · %2$s · wind %3$d km/h</string>
+    <string name="sky_clear">Clear</string>
+    <string name="sky_cloudy">Cloudy</string>
+    <string name="sky_fog">Fog</string>
+    <string name="sky_rain">Rain</string>
+    <string name="sky_snow">Snow</string>
+    <string name="sky_thunder">Thunderstorm</string>
+    <string name="head_quakes">Recent earthquakes nearby</string>
+    <string name="no_quakes">None in the past 30 days</string>
+    <string name="head_records">Records Lebanon has set</string>
+    <string name="record_hummus">2010: largest plate of hummus, about 10 tonnes</string>
+    <string name="record_tabbouleh">2009: largest tabbouleh, 3,557 kg</string>
+    <string name="records_note">Others may have broken these since. For the latest, choose “World records” in Live.</string>
+    <string name="set_alerts">Notify me about new stories</string>
+    <string name="set_alerts_note">Checks about every 15 minutes, even when the app is closed.</string>
+    <string name="set_watch">Live watch</string>
+    <string name="set_watch_note">Checks every 2 minutes. Uses more battery and data.</string>
+    <string name="set_topics">Topics</string>
+    <string name="set_words">Places or words</string>
+    <string name="set_words_hint">Tripoli, طرابلس, airport</string>
+    <string name="set_words_note">You’ll also get stories that mention these. Separate them with commas, and add the Arabic spelling too.</string>
+    <string name="set_langs">News languages</string>
+    <string name="one_language">Keep at least one language</string>
+    <string name="notifications_blocked">Notifications are blocked. Allow them in your phone’s settings.</string>
+    <string name="no_app">No app can open this</string>
+    <string name="about">Webneneh gathers headlines from public news sources and sorts them by their wording, so some may be misplaced or wrong. In an emergency, call.</string>
+    <string name="channel_alerts">News alerts</string>
+    <string name="channel_watch">Live watch</string>
+    <string name="watch_title">Live watch is on</string>
+    <string name="watch_text">Checking for news every 2 minutes</string>
+    <plurals name="new_items" tools:ignore="ImpliedQuantity">
+        <item quantity="one">%d new story</item>
+        <item quantity="other">%d new stories</item>
+    </plurals>
+    <plurals name="more_alerts" tools:ignore="ImpliedQuantity">
+        <item quantity="one">%d more story</item>
+        <item quantity="other">%d more stories</item>
+    </plurals>
+</resources>

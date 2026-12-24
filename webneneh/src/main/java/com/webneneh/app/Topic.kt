@@ -1,0 +1,78 @@
+package com.webneneh.app
+
+import java.text.Normalizer
+
+/** What a headline is about. Judged from its words in Arabic, English and French. */
+enum class Topic(private val words: List<String>) {
+    ACCIDENT(listOf(
+        "حادث سير", "حوادث سير", "حادث مروع", "حادث صدم", "تصادم", "انقلاب سياره", "انقلاب شاحنه", "دهس", "اصطدام",
+        "car crash", "road crash", "traffic accident", "road accident", "car accident", "bus crash", "collision",
+        "pileup", "run over", "hit and run", "overturned", "road deaths",
+        "accident de la route", "accident de voiture", "accident de la circulation", "accident mortel", "carambolage", "renverse par"
+    )),
+    CLOSURE(listOf(
+        "قطع طريق", "قطع الطريق", "قطع السير", "قطعوا الطريق", "اقفال طريق", "اقفال الطريق", "اغلاق طريق", "اغلاق الطريق",
+        "الطريق مقطوع", "الطرق المقطوعه", "طرق مقطوعه", "تحويل السير", "اعاده فتح الطريق", "الطرقات الجبليه",
+        "road closed", "roads closed", "road closure", "road block", "roadblock", "blocked road", "block road",
+        "blocking road", "closed to traffic", "road reopen", "highway closed",
+        "route coupee", "routes coupees", "route fermee", "routes fermees", "route bloquee", "routes bloquees",
+        "fermeture de la route", "bloquent la route", "coupent la route"
+    )),
+    TRAFFIC(listOf(
+        "زحمه سير", "زحمه خانقه", "ازدحام", "حركه المرور", "حركه السير", "التحكم المروري", "عجقه",
+        "traffic jam", "heavy traffic", "traffic congestion", "gridlock", "traffic", "tailback",
+        "embouteillage", "bouchon", "circulation dense", "trafic routier"
+    )),
+    SECURITY(listOf(
+        "غاره", "غارات", "قصف", "مسيره اسرائيليه", "اطلاق نار", "انفجار", "اشتباك", "جريمه", "توقيف", "الجيش اللبناني", "قوي الامن", "سرقه", "خطف",
+        "airstrike", "air strike", "israeli strike", "drone strike", "shelling", "shooting", "gunfire", "explosion",
+        "clashes", "arrested", "murder", "kidnap", "lebanese army", "ceasefire", "evacuation",
+        "frappe", "bombardement", "tirs", "explosion", "fusillade", "affrontements", "arrete", "meurtre", "armee libanaise", "cessez le feu"
+    )),
+    WEATHER(listOf(
+        "الطقس", "عاصفه", "منخفض جوي", "امطار", "ثلوج", "سيول", "فيضان", "موجه حر", "حريق", "حرائق", "زلزال", "هزه ارضيه", "انهيار صخور",
+        "weather", "storm", "rainfall", "heavy rain", "snowfall", "flood", "heatwave", "wildfire", "forest fire", "earthquake", "landslide",
+        "meteo", "tempete", "inondation", "neige", "canicule", "incendie", "seisme", "tremblement de terre"
+    )),
+    ECONOMY(listOf(
+        "الدولار", "سعر الصرف", "المحروقات", "البنزين", "المازوت", "مصرف لبنان", "المصارف", "اقتصاد", "الكهرباء", "الموازنه", "رواتب",
+        "dollar", "exchange rate", "fuel price", "gasoline", "diesel", "central bank", "banque du liban", "banks", "economy", "economic", "electricity", "budget", "inflation", "imf",
+        "taux de change", "carburant", "essence", "banques", "economie", "economique", "electricite", "fmi"
+    )),
+    RECORD(listOf(
+        "غينيس", "رقم قياسي", "رقما قياسيا", "الارقام القياسيه",
+        "guinness", "world record", "record breaking", "breaks record", "sets record",
+        "record du monde", "record mondial", "livre des records"
+    )),
+    SPORT(listOf(
+        "كره القدم", "كره السله", "مباراه", "بطوله", "منتخب", "الدوري",
+        "football", "basketball", "fiba", "fifa", "championship", "olympic", "tournament",
+        "basket", "championnat", "tournoi", "olympique"
+    ));
+
+    private val needles by lazy { words.map { " " + normalize(it).trim() } }
+
+    companion object {
+        private val MARKS = Regex("[\\p{Mn}\\u0640]+")
+        private val GAPS = Regex("[^\\p{L}\\p{Nd}]+")
+        // و ف ب ل ك, optionally followed by the article ال
+        private val ARABIC_PREFIX = Regex(" (?:[وفبلك]?ال|[وفبلك])(?=[\\u0621-\\u064A]{3})")
+
+        /** Lower case, no accents or vowel marks, one spelling per Arabic letter, single spaces. */
+        fun normalize(s: String): String {
+            // Alef with hamza or madda decomposes into a plain alef plus a mark, removed below.
+            val t = Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
+                .replace('ى', 'ي').replace('ة', 'ه')
+            return " " + t.replace(GAPS, " ").trim() + " "
+        }
+
+        fun of(title: String): Set<Topic> {
+            val t = normalize(title)
+            // Arabic glues "and", "in", "the" onto words, so look at the bare forms as well.
+            val bare = t.replace(ARABIC_PREFIX, " ")
+            return entries.filterTo(LinkedHashSet()) { topic ->
+                topic.needles.any { it in t || it in bare }
+            }
+        }
+    }
+}

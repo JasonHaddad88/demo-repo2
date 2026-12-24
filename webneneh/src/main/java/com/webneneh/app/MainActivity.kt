@@ -1,0 +1,399 @@
+package com.webneneh.app
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.AbsListView
+import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ListView
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
+import java.text.NumberFormat
+import kotlin.concurrent.thread
+import kotlin.math.roundToInt
+
+class MainActivity : Activity() {
+    private lateinit var prefs: Prefs
+    private val main = Handler(Looper.getMainLooper())
+    private val adapter = NewsAdapter()
+    private var filter: Topic? = null
+    private var tab = 0
+    private var unseen = 0
+    private var mapCity: City? = null
+    private var mapFailed = false
+
+    private val list by lazy { findViewById<ListView>(R.id.list) }
+    private val status by lazy { findViewById<TextView>(R.id.status) }
+    private val pill by lazy { findViewById<TextView>(R.id.newItems) }
+    private val map by lazy { findViewById<WebView>(R.id.web) }
+    private val panels by lazy { listOf(R.id.livePanel, R.id.mapPanel, R.id.infoPanel, R.id.settingsPanel).map { findViewById<View>(it) } }
+    private val tabs by lazy { listOf(R.id.tabLive, R.id.tabMap, R.id.tabInfo, R.id.tabSettings).map { findViewById<View>(it) } }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        prefs = Prefs(this)
+        applyTestRoute()
+        setContentView(R.layout.main)
+
+        tabs.forEachIndexed { i, t -> t.setOnClickListener { showTab(i) } }
+        list.adapter = adapter
+        list.emptyView = findViewById(R.id.empty)
+        list.setOnItemClickListener { _, _, i, _ -> open(adapter.items[i].link) }
+        list.setOnScrollListener(object : AbsListView.OnScrollListener {
+            override fun onScrollStateChanged(v: AbsListView, state: Int) {}
+            override fun onScroll(v: AbsListView, first: Int, visible: Int, total: Int) {
+                if (first == 0 && unseen > 0 && atTop()) { unseen = 0; pill.visibility = View.GONE }
+            }
+        })
+        pill.setOnClickListener { list.setSelection(0) }
+        status.setOnClickListener { Repo.hurry(); refresh() }
+
+        buildChips()
+        buildMap()
+        buildEmergency()
+        buildSettings()
+        showTab(savedInstanceState?.getInt("tab") ?: 0)
+    }
+
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        out.putInt("tab", tab)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Notifier.onScreen = true
+        Repo.listener = ::render
+        // The switch may have been turned off from the notification meanwhile.
+        findViewById<Switch>(R.id.watch).isChecked = prefs.watch
+        if (prefs.watch) WatchService.set(this, true)
+        render()
+        main.post(tick)
+        if (tab == 1) map.onResume()
+    }
+
+    override fun onStop() {
+        Notifier.onScreen = false
+        Repo.listener = null
+        main.removeCallbacks(tick)
+        map.onPause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        map.destroy()
+        super.onDestroy()
+    }
+
+    /** Android 13 and up: takes over the back gesture only while there is a tab to go back from. */
+    private var backCallback: Any? = null
+
+    private fun updateBack() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val old = backCallback as OnBackInvokedCallback?
+        if (tab != 0 && old == null) {
+            backCallback = OnBackInvokedCallback { showTab(0) }.also {
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
+            }
+        } else if (tab == 0 && old != null) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(old)
+            backCallback = null
+        }
+    }
+
+    @SuppressLint("GestureBackNavigation") // updateBack covers the versions that no longer call this.
+    @Deprecated("Used below Android 13")
+    override fun onBackPressed() {
+        if (tab != 0) showTab(0) else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    /** Keeps the news and the "updated" clock moving while the app is open. */
+    private val tick = object : Runnable {
+        override fun run() {
+            refresh()
+            renderStatus()
+            main.postDelayed(this, 5_000)
+        }
+    }
+
+    private fun refresh() {
+        thread(name = "refresh") {
+            Repo.refresh()
+            Notifier.check(applicationContext)
+        }
+    }
+
+    private fun showTab(i: Int) {
+        tab = i
+        updateBack()
+        panels.forEachIndexed { n, p -> p.visibility = if (n == i) View.VISIBLE else View.GONE }
+        tabs.forEachIndexed { n, t -> t.isSelected = n == i }
+        if (i == 1) {
+            map.onResume()
+            if (mapCity == null || mapFailed) showCity(mapCity ?: City.BEIRUT)
+        } else map.onPause()
+        if (i != 3) currentFocus?.let {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)
+        }
+    }
+
+    private fun atTop() = list.childCount == 0 || (list.firstVisiblePosition == 0 && list.getChildAt(0).top >= list.paddingTop)
+
+    private fun render() {
+        val fresh = Repo.list().filter { filter == null || filter in it.topics }
+        val top = atTop()
+        val before = adapter.items
+        // Hold the reader's place when stories arrive above it.
+        val anchor = before.getOrNull(list.firstVisiblePosition)?.key
+        val offset = list.getChildAt(0)?.top ?: 0
+        adapter.items = fresh
+        adapter.notifyDataSetChanged()
+        if (!top && anchor != null) {
+            val at = fresh.indexOfFirst { it.key == anchor }
+            if (at >= 0) list.setSelectionFromTop(at, offset - list.paddingTop)
+            val had = before.mapTo(HashSet()) { it.key }
+            unseen += fresh.take(maxOf(at, 0)).count { it.key !in had }
+        } else unseen = 0
+        pill.visibility = if (unseen > 0) View.VISIBLE else View.GONE
+        pill.text = resources.getQuantityString(R.plurals.new_items, unseen, unseen)
+        renderStatus()
+        renderInfo()
+    }
+
+    private fun renderStatus() {
+        val last = Repo.lastNews
+        val age = System.currentTimeMillis() - last
+        val live = Repo.online && last > 0 && age < 5 * 60_000
+        status.isActivated = live
+        status.text = when {
+            live && age < 60_000 -> getString(R.string.live_now)
+            live -> getString(R.string.live_updated, NewsAdapter.ago(last))
+            last > 0 && !Repo.online -> getString(R.string.offline_from, NewsAdapter.ago(last))
+            !Repo.online -> getString(R.string.offline)
+            else -> getString(R.string.connecting)
+        }
+        findViewById<TextView>(R.id.empty).setText(when {
+            !Repo.online && last == 0L -> R.string.empty_offline
+            last == 0L -> R.string.empty_loading
+            filter != null -> R.string.empty_topic
+            else -> R.string.empty_none
+        })
+    }
+
+    private fun chip(parent: ViewGroup, text: Int): TextView {
+        val v = LayoutInflater.from(this).inflate(R.layout.chip, parent, false) as TextView
+        v.setText(text)
+        parent.addView(v)
+        return v
+    }
+
+    private fun buildChips() {
+        val row = findViewById<ViewGroup>(R.id.chips)
+        val options = listOf<Topic?>(null) + Topic.entries
+        val views = options.map { t -> chip(row, t?.label ?: R.string.topic_all) }
+        fun mark() = views.forEachIndexed { i, v -> v.isSelected = options[i] == filter }
+        views.forEachIndexed { i, v ->
+            v.setOnClickListener { filter = options[i]; mark(); render(); list.setSelection(0) }
+        }
+        mark()
+    }
+
+    // --- Map -------------------------------------------------------------------------------
+
+    @SuppressLint("SetJavaScriptEnabled") // The Waze live map is a web page and needs it.
+    private fun buildMap() {
+        val row = findViewById<ViewGroup>(R.id.cities)
+        City.entries.forEach { c -> chip(row, c.label).setOnClickListener { showCity(c) } }
+        findViewById<View>(R.id.mapRetry).setOnClickListener { showCity(mapCity ?: City.BEIRUT) }
+        map.settings.javaScriptEnabled = true
+        map.settings.domStorageEnabled = true
+        map.settings.allowFileAccess = false
+        map.settings.allowContentAccess = false
+        map.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                if (!r.isForMainFrame || r.url.host == MAP_HOST) return false
+                open(r.url.toString())
+                return true
+            }
+            override fun onPageStarted(v: WebView, url: String, icon: Bitmap?) { mapFailed = false }
+            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) {
+                if (r.isForMainFrame) mapState(failed = true)
+            }
+            override fun onReceivedHttpError(v: WebView, r: WebResourceRequest, e: android.webkit.WebResourceResponse) {
+                if (r.isForMainFrame) mapState(failed = true)
+            }
+            override fun onPageFinished(v: WebView, url: String) { if (!mapFailed) mapState(failed = false) }
+        }
+    }
+
+    private fun mapState(failed: Boolean) {
+        mapFailed = failed
+        map.visibility = if (failed) View.INVISIBLE else View.VISIBLE
+        findViewById<View>(R.id.mapError).visibility = if (failed) View.VISIBLE else View.GONE
+    }
+
+    private fun showCity(c: City) {
+        mapCity = c
+        val row = findViewById<ViewGroup>(R.id.cities)
+        City.entries.forEachIndexed { i, x -> row.getChildAt(i).isSelected = x == c }
+        map.loadUrl("https://$MAP_HOST/iframe?zoom=13&lat=${c.lat}&lon=${c.lon}&ct=livemap")
+    }
+
+    // --- Info ------------------------------------------------------------------------------
+
+    private fun infoRow(parent: ViewGroup, left: CharSequence, right: CharSequence, onClick: (() -> Unit)? = null) {
+        val v = LayoutInflater.from(this).inflate(R.layout.info_row, parent, false)
+        v.findViewById<TextView>(R.id.left).text = left
+        v.findViewById<TextView>(R.id.right).text = right
+        if (onClick == null) { v.isClickable = false; v.background = null } else v.setOnClickListener { onClick() }
+        parent.addView(v)
+    }
+
+    private fun renderInfo() {
+        val waiting = getString(if (Repo.infoFailed) R.string.unavailable else R.string.loading)
+        findViewById<LinearLayout>(R.id.rate).apply {
+            removeAllViews()
+            val r = Repo.rate
+            if (r == null) infoRow(this, waiting, "")
+            else infoRow(this, getString(R.string.one_dollar), getString(R.string.lbp, NumberFormat.getIntegerInstance().format(r.lbpPerUsd))) {
+                open("https://www.exchangerate-api.com")
+            }
+        }
+        findViewById<TextView>(R.id.rateNote).text = Repo.rate?.let { getString(R.string.rate_note, NewsAdapter.ago(it.time)) }.orEmpty()
+        findViewById<LinearLayout>(R.id.weather).apply {
+            removeAllViews()
+            val w = Repo.weather
+            if (w == null) infoRow(this, waiting, "")
+            else for (x in w) infoRow(this, getString(x.city.label),
+                getString(R.string.weather_value, x.temp.roundToInt(), getString(Info.weatherText(x.code)), x.wind.roundToInt()))
+        }
+        findViewById<LinearLayout>(R.id.quakes).apply {
+            removeAllViews()
+            val q = Repo.quakes
+            when {
+                q == null -> infoRow(this, waiting, "")
+                q.isEmpty() -> infoRow(this, getString(R.string.no_quakes), "")
+                else -> for (x in q) infoRow(this, "%.1f · %s".format(x.magnitude, x.place), NewsAdapter.ago(x.time)) { open(x.url) }
+            }
+        }
+    }
+
+    private fun buildEmergency() {
+        val box = findViewById<LinearLayout>(R.id.emergency)
+        listOf(R.string.em_police to "112", R.string.em_red_cross to "140", R.string.em_civil_defence to "125", R.string.em_fire to "175")
+            .forEach { (name, number) ->
+                infoRow(box, getString(name), number) { launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number"))) }
+            }
+        val records = findViewById<LinearLayout>(R.id.records)
+        listOf(
+            R.string.record_hummus to "https://www.npr.org/2010/06/30/128195004/give-chickpeas-a-chance",
+            R.string.record_tabbouleh to "https://www.zawya.com/en/business/lebanon-breaks-hummus-tabbouleh-guinness-record-eyfqhw7j"
+        ).forEach { (text, url) -> infoRow(records, getString(text), "") { open(url) } }
+    }
+
+    // --- Settings --------------------------------------------------------------------------
+
+    private fun buildSettings() {
+        val options = findViewById<View>(R.id.alertOptions)
+        fun showOptions() { options.visibility = if (prefs.alerts) View.VISIBLE else View.GONE }
+        val watch = findViewById<Switch>(R.id.watch)
+        findViewById<Switch>(R.id.alerts).apply {
+            isChecked = prefs.alerts
+            setOnCheckedChangeListener { _, on ->
+                prefs.alerts = on
+                AlertJob.schedule(applicationContext)
+                if (on && Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                ) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                if (!on) watch.isChecked = false
+                showOptions()
+            }
+        }
+        watch.isChecked = prefs.watch
+        watch.setOnCheckedChangeListener { _, on ->
+            if (on != prefs.watch) { prefs.watch = on; WatchService.set(this, on) }
+        }
+        showOptions()
+
+        val topics = findViewById<LinearLayout>(R.id.alertTopics)
+        for (t in Topic.entries) check(topics, getString(t.label), t in prefs.topics) { on ->
+            prefs.topics = if (on) prefs.topics + t else prefs.topics - t
+        }
+        findViewById<EditText>(R.id.words).apply {
+            setText(prefs.words)
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(s: Editable) { prefs.words = s.toString() }
+                override fun beforeTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+            })
+        }
+        val langs = findViewById<LinearLayout>(R.id.langs)
+        val boxes = HashMap<String, CheckBox>()
+        for ((code, name) in listOf("ar" to "العربية", "en" to "English", "fr" to "Français")) {
+            boxes[code] = check(langs, name, code in prefs.langs) { on ->
+                val next = if (on) prefs.langs + code else prefs.langs - code
+                if (next.isEmpty()) {
+                    boxes[code]?.isChecked = true
+                    Toast.makeText(this, R.string.one_language, Toast.LENGTH_SHORT).show()
+                } else if (next != prefs.langs) { prefs.langs = next; render(); refresh() }
+            }
+        }
+    }
+
+    private fun check(parent: ViewGroup, text: String, on: Boolean, change: (Boolean) -> Unit): CheckBox {
+        val v = LayoutInflater.from(this).inflate(R.layout.check, parent, false) as CheckBox
+        v.text = text
+        v.isChecked = on
+        v.isSaveEnabled = false // They have no ids of their own; the saved settings are the truth.
+        v.setOnCheckedChangeListener { _, c -> change(c) }
+        parent.addView(v)
+        return v
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        if (results.isNotEmpty() && results[0] != PackageManager.PERMISSION_GRANTED) {
+            findViewById<Switch>(R.id.alerts).isChecked = false
+            Toast.makeText(this, R.string.notifications_blocked, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    // --- Shared ----------------------------------------------------------------------------
+
+    private fun open(url: String) {
+        val uri = Uri.parse(url)
+        if (uri.scheme == "https" || uri.scheme == "http") launch(Intent(Intent.ACTION_VIEW, uri))
+    }
+
+    private fun launch(i: Intent) {
+        try { startActivity(i) } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_app, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applyTestRoute() = TestRoute.configure(intent)
+
+    private companion object { const val MAP_HOST = "embed.waze.com" }
+}
