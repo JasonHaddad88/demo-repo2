@@ -11,9 +11,9 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import javax.xml.parsers.SAXParserFactory
 
-/** Reads RSS 2.0 and Atom. */
+/** Reads RSS 2.0, Atom and news sitemaps. */
 object FeedParser {
-    class Entry(val title: String, val link: String, val source: String, val time: Long?)
+    class Entry(val title: String, val link: String, val source: String, val time: Long?, val sections: List<String> = emptyList())
 
     fun parse(input: InputStream): List<Entry> {
         val handler = Handler()
@@ -33,6 +33,8 @@ object FeedParser {
         return null
     }
 
+    private const val NEWS_SITEMAP = "http://www.google.com/schemas/sitemap-news/0.9"
+
     private class Handler : DefaultHandler() {
         val entries = ArrayList<Entry>()
         private var inside = false
@@ -43,6 +45,7 @@ object FeedParser {
         private var link = ""
         private var source = ""
         private var date: Long? = null
+        private var sections = ArrayList<String>()
 
         // Never load anything a feed's DTD points at.
         override fun resolveEntity(publicId: String?, systemId: String?) = InputSource(StringReader(""))
@@ -50,9 +53,9 @@ object FeedParser {
         override fun startElement(uri: String?, local: String, q: String?, a: Attributes) {
             depth++
             text.setLength(0)
-            if (local == "item" || local == "entry") {
+            if (local == "item" || local == "entry" || local == "url") {
                 inside = true; itemDepth = depth
-                title = ""; link = ""; source = ""; date = null
+                title = ""; link = ""; source = ""; date = null; sections = ArrayList()
             } else if (inside && local == "link" && link.isEmpty()) {
                 val rel = a.getValue("rel")
                 if (rel == null || rel == "alternate") link = a.getValue("href").orEmpty()
@@ -63,19 +66,20 @@ object FeedParser {
 
         override fun endElement(uri: String?, local: String, q: String?) {
             // Only direct children count: media groups and Atom sources nest their own titles.
-            val direct = inside && depth == itemDepth + 1
+            val direct = inside && depth == itemDepth + 1 || (inside && depth == itemDepth + 2 && uri == NEWS_SITEMAP)
             val value = text.toString().trim()
             if (direct) when (local) {
                 "title" -> if (title.isEmpty()) title = value
-                "link" -> if (link.isEmpty()) link = value
+                "link", "loc" -> if (link.isEmpty()) link = value
+                "category" -> sections += value
                 "source" -> source = value
-                "pubDate", "published", "date" -> parseDate(value)?.let { date = it }
+                "pubDate", "published", "date", "publication_date" -> parseDate(value)?.let { date = it }
                 "updated" -> if (date == null) date = parseDate(value)
             }
             if (inside && depth == itemDepth) {
                 inside = false
                 if (title.isNotEmpty() && (link.startsWith("https://") || link.startsWith("http://"))) {
-                    entries += Entry(title, link, source, date)
+                    entries += Entry(title, link, source, date, sections)
                 }
             }
             text.setLength(0)

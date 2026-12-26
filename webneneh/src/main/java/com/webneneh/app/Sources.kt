@@ -10,7 +10,9 @@ class Feed(
     val name: String?,
     val everySec: Long,
     /** Only headlines on this topic are kept. */
-    val topic: Topic? = null
+    val topic: Topic? = null,
+    /** Older stories are ignored, for feeds that repeat days of them. */
+    val maxAgeHours: Long = 0
 )
 
 object Sources {
@@ -27,6 +29,11 @@ object Sources {
     // Google News carries the Lebanese outlets. They are asked for in small groups because each
     // answer holds at most 100 stories, and because Google refuses too many separate requests.
     val FEEDS = listOf(
+        // Straight from the outlets that publish a feed: sooner than Google, and sorted into sections.
+        Feed("mtv-ar", "https://sitemaps.mtv.com.lb/fresh/sitemap-news.xml.gz", "ar", "MTV Lebanon", 60, maxAgeHours = 12),
+        Feed("annahar-ar", "https://www.annahar.com/rss", "ar", "Annahar", 90, maxAgeHours = 24),
+        Feed("imlebanon-ar", "https://www.imlebanon.org/feed/", "ar", "IMLebanon", 60, maxAgeHours = 24),
+        Feed("libnanews-fr", "https://libnanews.com/feed/", "fr", "Libnanews", 300, maxAgeHours = 48),
         Feed("naharnet-en", "https://www.naharnet.com/tags/lebanon/en/feed.atom", "en", "Naharnet", 60),
         outlets("tv", "ar", 90, "12h", "mtv.com.lb", "lbcgroup.tv", "aljadeed.tv", "otv.com.lb"),
         outlets("wire", "ar", 90, "12h", "nna-leb.gov.lb", "elnashra.com", "imlebanon.org", "vdlnews.com"),
@@ -75,8 +82,9 @@ object Sources {
         return LISTINGS.any { it in t } || EPISODE.containsMatchIn(t) || t.trim().count { it == ' ' } < 2
     }
 
-    /** Some outlets are listed by their web address. */
-    private fun cleanSource(s: String) = s.trim().removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
+    /** Some outlets are listed by their web address, or under another name than in their own feed. */
+    fun cleanSource(s: String) = s.trim().removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
+        .let { if (it.equals("annahar.com", ignoreCase = true)) "Annahar" else it }
 
     /** Drops the outlet's own name from the end: "Headline | Outlet". */
     fun cleanTitle(s: String, source: String): String {
@@ -92,13 +100,14 @@ object Sources {
     private val CUT_OFF = Regex("\\s*[-–|]\\s*(\\.{2,}|…)?$")
 
     /** Raise this whenever headlines are cleaned differently. */
-    const val RULES = 2
+    const val RULES = 3
 
     /** A saved story by today's rules, or null when it no longer belongs. */
     fun rejudge(i: Item): Item? {
-        val title = cleanTitle(i.title, i.source)
-        if (isListing(title) || !Place.isLebanon(title, i.source)) return null
-        return i.copy(title = title, topics = Topic.of(title))
+        val source = cleanSource(i.source)
+        val title = cleanTitle(i.title, source)
+        if (isListing(title) || !Place.isLebanon(title, source)) return null
+        return i.copy(title = title, source = source, topics = Topic.of(title))
     }
 
     /** Stories already judged, by headline and outlet. Feeds repeat nearly all of theirs at every check. */
@@ -106,9 +115,22 @@ object Sources {
         override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Item?>) = size > 4000
     }
 
+    /** Headlines that an outlet itself filed under world news. Another feed may carry them without saying so. */
+    private val abroad = object : LinkedHashMap<String, Unit>(256, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Unit>) = size > 2000
+    }
+    fun isAbroad(i: Item) = synchronized(abroad) { i.key in abroad }
+
+    private val HOME_SECTIONS = setOf("لبنان", "liban", "lebanon")
+    private val WORLD_SECTIONS = setOf(
+        "اخبار دوليه", "العالم", "اوروبا", "اسيا", "افريقيا", "اميركا", "الولايات المتحده", "الخليج العربي", "المشرق العربي", "العالم العربي",
+        "المغرب العربي", "اسراييليات", "سوريا", "ايران", "monde", "international", "moyen orient", "world"
+    )
+
     fun toItems(feed: Feed, entries: List<FeedParser.Entry>, now: Long): List<Item> = entries.mapNotNull { e ->
         // An undated item cannot be shown as "live", and a clock ahead of ours must not pin it on top.
         val time = minOf(e.time ?: return@mapNotNull null, now)
+        if (feed.maxAgeHours > 0 && now - time > feed.maxAgeHours * 3600_000) return@mapNotNull null
         val from = e.source.ifEmpty { feed.name ?: return@mapNotNull null }
         val id = "${feed.lang}|$from|${e.title}"
         val item = synchronized(judged) {
@@ -124,7 +146,18 @@ object Sources {
         val source = cleanSource(from)
         val title = cleanTitle(e.title.removeSuffix(" - ${e.source}"), source)
         if (title.isEmpty() || (lang == "en" && !isAboutTheCountry(title, source))) return null
-        if (JUNK.any { it in source.lowercase() } || isListing(title) || !Place.isLebanon(title, source)) return null
+        if (JUNK.any { it in source.lowercase() } || isListing(title)) return null
+        // The outlet's own sections know best. A world story still belongs when it names Lebanon.
+        val sections = e.sections.map { Topic.normalize(it).trim() }
+        val belongs = when {
+            sections.any { it in HOME_SECTIONS } -> true
+            sections.any { it in WORLD_SECTIONS } -> Place.isLebanon(title, "")
+            else -> Place.isLebanon(title, source)
+        }
+        if (!belongs) {
+            if (sections.any { it in WORLD_SECTIONS }) synchronized(abroad) { abroad[Topic.normalize(title).trim()] = Unit }
+            return null
+        }
         return Item(title, e.link, source, time, lang, Topic.of(title))
     }
 }

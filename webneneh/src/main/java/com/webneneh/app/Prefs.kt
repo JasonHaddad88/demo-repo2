@@ -33,7 +33,7 @@ class Prefs(c: Context) {
         get() = p.getString("hideWords", "").orEmpty()
         set(v) = p.edit().putString("hideWords", v).apply()
     var hiddenOutlets: Set<String>
-        get() = p.getStringSet("hiddenOutlets", null)?.toSet().orEmpty()
+        get() = p.getStringSet("hiddenOutlets", null)?.map(Sources::cleanSource)?.toSet().orEmpty()
         set(v) = p.edit().putStringSet("hiddenOutlets", v.toSet()).apply()
     var hiddenStories: Set<String>
         get() = p.getStringSet("hiddenStories", null)?.toSet().orEmpty()

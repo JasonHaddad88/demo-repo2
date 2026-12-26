@@ -8,6 +8,7 @@ import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PointF
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.GestureDetector
@@ -113,14 +114,21 @@ class PinMap(c: Context, a: AttributeSet?) : View(c, a) {
             c.drawCircle(px, py, 5 * dp, fill)
         }
 
+        val taken = ArrayList<RectF>()
         for (city in City.entries) {
             val px = x(city.lon)
             val py = y(city.lat)
             val name = resources.getString(city.label)
-            // A pin on the town already says more than its name would, but the name helps find it.
-            val pinned = pins.any { hypot(it.x - px, it.y - py) < 26 * dp }
-            if (!pinned) { fill.color = town.color; c.drawCircle(px, py, 2.5f * dp, fill) }
-            c.drawText(name, px, py + (if (pinned) 32 else 18) * dp, town)
+            if (pins.none { hypot(it.x - px, it.y - py) < 26 * dp }) { fill.color = town.color; c.drawCircle(px, py, 2.5f * dp, fill) }
+            val w = town.measureText(name) / 2 + 3 * dp
+            // Below, above, right or left of the town: whichever is clear of pins and other names.
+            val spots = listOf(18f, -10f, 32f, -24f).map { px to py + it * dp } +
+                listOf(8f, 24f).flatMap { d -> listOf(px + w + d * dp to py + 4 * dp, px - w - d * dp to py + 4 * dp) }
+            val box = spots.map { (x, y) -> RectF(x - w, y - 12 * dp, x + w, y + 4 * dp) }.firstOrNull { b ->
+                taken.none { RectF.intersects(it, b) } && pins.none { hypot(it.x - it.x.coerceIn(b.left, b.right), it.y - it.y.coerceIn(b.top, b.bottom)) < 19 * dp }
+            } ?: continue
+            taken += box
+            c.drawText(name, box.centerX(), box.bottom - 4 * dp, town)
         }
 
         // Newest last, so that it ends up on top.

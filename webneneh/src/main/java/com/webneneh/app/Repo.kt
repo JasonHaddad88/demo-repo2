@@ -86,7 +86,7 @@ object Repo {
     /** Everything in the chosen languages, including what the reader has hidden. */
     fun list(): List<Item> {
         val langs = prefs.langs
-        return synchronized(items) { items.values.filter { it.lang in langs } }.sortedByDescending { it.time }
+        return synchronized(items) { items.values.filter { it.lang in langs && !Sources.isAbroad(it) } }.sortedByDescending { it.time }
     }
 
     /** What the screen shows: hidden stories left out, and reports of one event put together. */
@@ -170,10 +170,14 @@ object Repo {
         }
     }
 
+    private const val GOOGLE = "//news.google.com/"
+
     private fun merge(fresh: List<Item>) = synchronized(items) {
         for (i in fresh) {
             val old = items[i.key]
-            items[i.key] = if (old == null) i else old.copy(topics = old.topics + i.topics)
+            // Prefer the outlet's own address to a detour through Google.
+            val link = if (old == null || GOOGLE in old.link) i.link else old.link
+            items[i.key] = if (old == null) i else old.copy(topics = old.topics + i.topics, link = link)
         }
         Retention.trim(items, System.currentTimeMillis())
     }

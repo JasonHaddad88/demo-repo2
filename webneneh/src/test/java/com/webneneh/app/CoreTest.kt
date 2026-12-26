@@ -156,6 +156,33 @@ class CoreTest {
         assertEquals("لبنان الأغلى", Sources.cleanTitle("لبنان الأغلى | ليبانون فايلز - موقع مستقل - اخبار لبنان والعالم", "Lebanonfiles"))
     }
 
+    @Test fun readsNewsSitemapsAndSections() {
+        val map = """<?xml version="1.0"?><urlset xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"
+            xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.mtv.com.lb/news/1</loc><lastmod>2026-12-24T08:57:07+02:00</lastmod>
+            <video:video><video:title>wrong</video:title></video:video>
+            <news:news><news:publication><news:name>MTV</news:name></news:publication><news:publication_date>2026-12-24T08:57:07+02:00</news:publication_date>
+            <news:title>قطع طريق الكولا</news:title></news:news></url></urlset>"""
+        val e = FeedParser.parse(map.byteInputStream()).single()
+        assertEquals("قطع طريق الكولا", e.title)
+        assertEquals("https://www.mtv.com.lb/news/1", e.link)
+        assertEquals(1798095427000L, e.time)
+        val rss = """<rss><channel><item><title>A</title><link>https://a.test</link><category>لبنان</category><category>x</category></item></channel></rss>"""
+        assertEquals(listOf("لبنان", "x"), FeedParser.parse(rss.byteInputStream()).single().sections)
+    }
+
+    @Test fun trustsTheOutletsOwnSections() {
+        val feed = Sources.FEEDS.first { it.id == "imlebanon-ar" }
+        fun kept(title: String, section: String, age: Long = 5) =
+            Sources.toItems(feed, listOf(FeedParser.Entry(title, "https://a.test", "", now - age * 60_000, listOf(section))), now).singleOrNull()
+        assertNotNull("filed under Lebanon", kept("محفوض: ساعة الحسم آتية", "لبنان"))
+        assertNull(kept("حادث سير مروع يودي بحياة خمسة", "أخبار دولية"))
+        assertNotNull("abroad, but about Lebanon", kept("ماكرون يستقبل الرئيس اللبناني", "أخبار دولية"))
+        assertNull("too old", kept("محفوض: ساعة الحسم آتية", "لبنان", age = 25 * 60))
+        // Google carries the same headline without the section.
+        assertTrue(Sources.isAbroad(report("حادث سير مروع يودي بحياة خمسة", 1, "IMLebanon")))
+        assertFalse(Sources.isAbroad(report("حادث سير مروع في جونية", 1, "IMLebanon")))
+    }
+
     private fun places(title: String) = Spots.of(title).map { it.names.first() }.toSet()
 
     @Test fun placesAreInsideLebanon() {
