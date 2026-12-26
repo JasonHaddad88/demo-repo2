@@ -125,7 +125,7 @@ class PinMap(c: Context, a: AttributeSet?) : View(c, a) {
             val spots = listOf(18f, -10f, 32f, -24f).map { px to py + it * dp } +
                 listOf(8f, 24f).flatMap { d -> listOf(px + w + d * dp to py + 4 * dp, px - w - d * dp to py + 4 * dp) }
             val box = spots.map { (x, y) -> RectF(x - w, y - 12 * dp, x + w, y + 4 * dp) }.firstOrNull { b ->
-                taken.none { RectF.intersects(it, b) } && pins.none { hypot(it.x - it.x.coerceIn(b.left, b.right), it.y - it.y.coerceIn(b.top, b.bottom)) < 19 * dp }
+                b.left >= 0 && b.right <= width && taken.none { RectF.intersects(it, b) } && pins.none { hypot(it.x - it.x.coerceIn(b.left, b.right), it.y - it.y.coerceIn(b.top, b.bottom)) < 19 * dp }
             } ?: continue
             taken += box
             c.drawText(name, box.centerX(), box.bottom - 4 * dp, town)

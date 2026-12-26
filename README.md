@@ -70,7 +70,11 @@ Live news and alerts for Lebanon, in Arabic, English and French. Source in [`web
   blocked or reopened, are always kept apart. Search covers headlines and outlets.
 - **Filters:** hide an outlet or a single story from its menu (⋮); hide words, opinion pieces or whole
   topics in Settings. Alerts respect hidden outlets, words, opinion and stories too.
-- **Map:** the Waze live map for eight cities, with jams, accidents and closures reported by drivers.
+- **Near me:** stories within 5 to 50 km of your approximate location or a town you pick, with an
+  option to be alerted only to those. The location stays on the phone. Alerts use the place where the
+  app was last opened.
+- **Map:** the past day's incidents pinned on a map the app draws itself, or the Waze live map with
+  jams, accidents and closures reported by drivers.
 - **Info:** emergency numbers, the dollar rate, weather and recent earthquakes.
 - **Settings:** light, dark or automatic theme, alerts by topic, place or word, filters, and news languages.
 
@@ -78,6 +82,9 @@ Live news and alerts for Lebanon, in Arabic, English and French. Source in [`web
 
 - Phones fetch everything straight from the sources; there is no Webneneh server. Alerts therefore
   come from checking: about every 15 minutes, or every 2 minutes with **Live watch** on.
+- MTV, Annahar, IMLebanon, Libnanews and Naharnet are read from their own feeds; the rest come through Google News.
+- Pins mark the town or area a headline names, not the exact spot. Larger towns use GeoNames
+  coordinates (CC BY 4.0); the rest were set by hand. The outline is from Natural Earth.
 - Topics are guessed from the words in each headline, so some stories will be misplaced.
 - Stories must name Lebanon, or come from a Lebanese outlet and mention nothing foreign. News from
   American towns called Lebanon is filtered out.
