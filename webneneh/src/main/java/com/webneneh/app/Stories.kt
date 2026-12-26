@@ -32,14 +32,26 @@ object Stories {
 
     /** Comment rather than news: signed columns, and headlines that ask a question. Never applied to hazards. */
     fun isOpinion(i: Item) = i.topics.none { it in HAZARDS } &&
-        ('?' in i.title || '؟' in i.title || OPINION.any { it in Topic.normalize(i.title) })
+        ('?' in i.title || '؟' in i.title || " ${i.key} ".let { text -> OPINION.any { it in text } })
 
-    private class Entry(val item: Item) {
-        val words = Topic.tokens(item.title)
+    /** What a headline says, worked out once: this is the slow part, and most stories stay from one check to the next. */
+    private class Facts(item: Item) {
+        // The key is the headline already normalized.
+        private val text = " ${item.key} "
+        val words = Topic.tokensOf(text)
         val places = Place.exactPlaces(item.title)
         val onTheRoad = item.topics.any { it in ROADS }
-        val reopened = REOPENED.any { it in Topic.normalize(item.title) }
+        val reopened = REOPENED.any { it in text }
         val numbers = DIGITS.findAll(item.title).mapTo(HashSet()) { it.value.map(Character::getNumericValue).joinToString("") }
+    }
+    private val facts = HashMap<String, Facts>()
+
+    private class Entry(val item: Item, val facts: Facts) {
+        val words get() = facts.words
+        val places get() = facts.places
+        val numbers get() = facts.numbers
+        val onTheRoad get() = facts.onTheRoad
+        val reopened get() = facts.reopened
         var weight = 0.0
     }
 
@@ -47,9 +59,10 @@ object Stories {
      * Puts reports of the same event together. Rare words count for more than common ones, and two
      * headlines naming different places or different figures are always kept apart.
      */
-    fun group(items: List<Item>): List<Story> {
+    @Synchronized fun group(items: List<Item>): List<Story> {
+        facts.keys.retainAll(items.mapTo(HashSet()) { it.key })
         val out = ArrayList<Pair<Entry, ArrayList<Item>>>()
-        for ((_, sameLanguage) in items.sortedByDescending { it.time }.map(::Entry).groupBy { it.item.lang }) {
+        for ((_, sameLanguage) in items.sortedByDescending { it.time }.map { Entry(it, facts.getOrPut(it.key) { Facts(it) }) }.groupBy { it.item.lang }) {
             val seen = HashMap<String, Int>()
             for (e in sameLanguage) for (w in e.words) seen.merge(w, 1, Int::plus)
             fun rarity(w: String) = ln(1.0 + sameLanguage.size.toDouble() / seen.getValue(w))
@@ -63,6 +76,9 @@ object Stories {
         }
         return out.map { Story(it.second) }.sortedByDescending { it.lead.time }
     }
+
+    /** Every item on its own, for showing something at once while [group] works. */
+    fun ungrouped(items: List<Item>) = items.sortedByDescending { it.time }.map { Story(listOf(it)) }
 
     private fun same(a: Entry, b: Entry, rarity: (String) -> Double): Boolean {
         if (a.item.time - b.item.time > SAME_EVENT_MS) return false

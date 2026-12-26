@@ -6,10 +6,10 @@ import java.util.Locale
 object Place {
     private fun split(s: String) = s.split(',').map { Topic.normalize(it).trim() }
     /** Matches at the start of a word, so that endings such as "Lebanon's" count too. */
-    private fun starts(s: String) = split(s).map { " $it" }
-    private fun whole(s: String) = split(s).map { " $it " }
+    private fun starts(s: String) = Phrases(split(s).map { " $it" })
+    private fun whole(s: String) = Phrases(split(s).map { " $it " })
 
-    private val COUNTRY = (starts("لبنان,لبناني,lebanon,lebanese,liban,حزب الله,hezbollah,قوى الامن الداخلي,التحكم المروري,اليونيفيل,يونيفيل,unifil,finul")).toSet()
+    private val COUNTRY = starts("لبنان,لبناني,lebanon,lebanese,liban,حزب الله,hezbollah,قوى الامن الداخلي,التحكم المروري,اليونيفيل,يونيفيل,unifil,finul")
 
     private val TOWNS = starts(
         "بيروت,طرابلس,صيدا,مدينة صور,قضاء صور,زحلة,بعلبك,الهرمل,البقاع,عكار,جونية,جبيل,البترون,الكورة,زغرتا,بشري,المتن," +
@@ -30,8 +30,6 @@ object Place {
     private val PEOPLE = whole(
         "عون,نواف سلام,نبيه بري,بري,جعجع,باسيل,جنبلاط,نعيم قاسم,قاسم,رجي,مرفأ بيروت,مصرف لبنان,عين التينة,القصر الجمهوري,المجلس النيابي,البطريرك الراعي,المفتي دريان,المفتي قبلان,سمير جعجع,الجميل,ريفي,ميقاتي,سعد الحريري,السنيورة,القاضي البيطار,قرار البيطار," +
         "aoun,nawaf salam,berri,geagea,bassil,jumblatt,qassem,joumblatt")
-
-    private val HERE = COUNTRY + TOWNS + PEOPLE
 
     /** Every country but Lebanon, in the three languages, from the system's own list. */
     private val COUNTRIES: Set<String> by lazy {
@@ -82,8 +80,7 @@ object Place {
         // Kataib Hezbollah is an Iraqi group.
         val plain = Topic.normalize(s).replace(KATAIB, " iraqi group")
         val bare = Topic.withoutArabicPrefixes(plain)
-        fun has(word: String) = word in plain || word in bare
-        fun hasAny(words: Collection<String>) = words.any(::has)
+        fun hasAny(words: Phrases) = words.isIn(plain) || words.isIn(bare)
     }
 
     /** Lebanese outlets write "the Party" in quotation marks for Hezbollah. */
@@ -115,13 +112,13 @@ object Place {
         return false
     }
 
-    private val CAPITAL = starts("بيروت,وسط بيروت,beirut,beyrouth").toSet()
+    private val CAPITAL = split("بيروت,وسط بيروت,beirut,beyrouth").map { " $it" }.toSet()
 
     /** Like [namedIn], without the capital itself: "a street in Beirut" and "Beirut" may be one event. */
     fun exactPlaces(title: String) = namedIn(title) - CAPITAL
 
     /** Towns and districts mentioned, leaving out words for the country as a whole. */
-    fun namedIn(title: String): Set<String> = Text(title).let { t -> TOWNS.filterTo(HashSet(), t::has) }
+    fun namedIn(title: String): Set<String> = Text(title).let { t -> HashSet<String>().also { TOWNS.findAll(t.plain, it); TOWNS.findAll(t.bare, it) } }
 
     /**
      * True when the headline names Lebanon, or a place or leader there. A Lebanese outlet may also
@@ -133,7 +130,7 @@ object Place {
         val t = Text(headline)
         if (t.isHere()) return true
         if (!Text(source).hasAny(LOCAL_PRESS)) return false
-        if (THE_PARTY.containsMatchIn(headline) || SOUTH.any { it in t.plain }) return true
+        if (THE_PARTY.containsMatchIn(headline) || SOUTH.isIn(t.plain)) return true
         val topics = Topic.of(headline)
         return (topics.any { it in LOCAL_TOPICS } || t.hasAny(SERVICES)) && !t.isForeign(topics)
     }

@@ -96,9 +96,17 @@ object Repo {
     /** Call after the news or any of the reader's filters change. Takes a moment; not for the main thread. */
     fun arrange() = synchronized(this) {
         val mutes = prefs.mutes
-        val all = list()
-        stories = Stories.group(all.filter(mutes::allows))
-        allHidden = all.isNotEmpty() && stories.isEmpty()
+        val shown = list().filter(mutes::allows)
+        if (!ready && shown.isNotEmpty()) {
+            // Just started: show the saved news at once, then tidy it.
+            stories = Stories.ungrouped(shown)
+            ready = true
+            main.post { listener?.invoke() }
+        }
+        val start = SystemClock.elapsedRealtime()
+        stories = Stories.group(shown)
+        Log.i("Repo", "Arranged ${shown.size} in ${SystemClock.elapsedRealtime() - start} ms")
+        allHidden = shown.isEmpty() && list().isNotEmpty()
         ready = true
     }
 

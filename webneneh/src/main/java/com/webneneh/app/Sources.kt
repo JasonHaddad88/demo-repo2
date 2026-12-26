@@ -101,15 +101,30 @@ object Sources {
         return i.copy(title = title, topics = Topic.of(title))
     }
 
+    /** Stories already judged, by headline and outlet. Feeds repeat nearly all of theirs at every check. */
+    private val judged = object : LinkedHashMap<String, Item?>(512, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, Item?>) = size > 4000
+    }
+
     fun toItems(feed: Feed, entries: List<FeedParser.Entry>, now: Long): List<Item> = entries.mapNotNull { e ->
-        val source = cleanSource(e.source.ifEmpty { feed.name ?: return@mapNotNull null })
-        val title = cleanTitle(e.title.removeSuffix(" - ${e.source}"), source)
-        if (title.isEmpty() || (feed.lang == "en" && !isAboutTheCountry(title, source))) return@mapNotNull null
-        if (JUNK.any { it in source.lowercase() } || isListing(title) || !Place.isLebanon(title, source)) return@mapNotNull null
         // An undated item cannot be shown as "live", and a clock ahead of ours must not pin it on top.
         val time = minOf(e.time ?: return@mapNotNull null, now)
-        val topics = Topic.of(title)
-        if (feed.topic != null && feed.topic !in topics) return@mapNotNull null
-        Item(title, e.link, source, time, feed.lang, topics)
+        val from = e.source.ifEmpty { feed.name ?: return@mapNotNull null }
+        val id = "${feed.lang}|$from|${e.title}"
+        val item = synchronized(judged) {
+            if (id !in judged) judged[id] = judge(e, from, feed.lang, time)
+            judged[id]
+        } ?: return@mapNotNull null
+        if (feed.topic != null && feed.topic !in item.topics) return@mapNotNull null
+        if (item.time == time && item.link == e.link) item else item.copy(time = time, link = e.link)
+    }
+
+    /** The entry as a story, or null when it is not news about Lebanon. */
+    private fun judge(e: FeedParser.Entry, from: String, lang: String, time: Long): Item? {
+        val source = cleanSource(from)
+        val title = cleanTitle(e.title.removeSuffix(" - ${e.source}"), source)
+        if (title.isEmpty() || (lang == "en" && !isAboutTheCountry(title, source))) return null
+        if (JUNK.any { it in source.lowercase() } || isListing(title) || !Place.isLebanon(title, source)) return null
+        return Item(title, e.link, source, time, lang, Topic.of(title))
     }
 }

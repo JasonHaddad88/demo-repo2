@@ -68,23 +68,37 @@ enum class Topic(
         "parlement", "gouvernement", "ministre", "elections", "diplomatie", "ambassadeur", "negociations", "desarmement", "souverainete"
     ));
 
-    private val first by lazy { pairs?.first.orEmpty().map { " ${normalize(it).trim()} " } }
-    private val second by lazy { pairs?.second.orEmpty().map { " ${normalize(it).trim()} " } }
+    private val first by lazy { Phrases(pairs?.first.orEmpty().map { " ${normalize(it).trim()} " }) }
+    private val second by lazy { Phrases(pairs?.second.orEmpty().map { " ${normalize(it).trim()} " }) }
     /** A word matches with any ending, unless marked with a $: "رئيس" is a president but "رئيسي" means main. */
-    private val needles by lazy { words.map { " " + normalize(it).trim() + if (it.endsWith('$')) " " else "" } }
+    private val needles by lazy { Phrases(words.map { " " + normalize(it).trim() + if (it.endsWith('$')) " " else "" }) }
 
     companion object {
-        private val MARKS = Regex("[\\p{Mn}\\u0640]+")
-        private val GAPS = Regex("[^\\p{L}\\p{Nd}]+")
         // و ف ب ل ك, optionally followed by the article ال
         private val ARABIC_PREFIX = Regex(" (?:[وفبلك]?ال|[وفبلك])(?=[\\u0621-\\u064A]{3})")
 
-        /** Lower case, no accents or vowel marks, one spelling per Arabic letter, single spaces. */
+        /**
+         * Lower case, no accents or vowel marks, one spelling per Arabic letter, single spaces.
+         * A plain loop, because this runs on every headline and patterns are slow on Android.
+         */
         fun normalize(s: String): String {
             // Alef with hamza or madda decomposes into a plain alef plus a mark, removed below.
-            val t = Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "").lowercase()
-                .replace('ى', 'ي').replace('ة', 'ه')
-            return " " + t.replace(GAPS, " ").trim() + " "
+            val t = Normalizer.normalize(s, Normalizer.Form.NFD).lowercase()
+            val out = StringBuilder(t.length + 2).append(' ')
+            var i = 0
+            while (i < t.length) {
+                val c = t.codePointAt(i)
+                i += Character.charCount(c)
+                when {
+                    c == 0x640 || Character.getType(c) == Character.NON_SPACING_MARK.toInt() -> {}
+                    c == 'ى'.code -> out.append('ي')
+                    c == 'ة'.code -> out.append('ه')
+                    Character.isLetter(c) || Character.isDigit(c) -> out.appendCodePoint(c)
+                    out.last() != ' ' -> out.append(' ')
+                }
+            }
+            if (out.length == 1 || out.last() != ' ') out.append(' ')
+            return out.toString()
         }
 
         fun withoutArabicPrefixes(normalized: String) = normalized.replace(ARABIC_PREFIX, " ")
@@ -96,7 +110,8 @@ enum class Topic(
             "(eye|perfect) of the storm|political (storm|earthquake)|storm of (criticism|protest)|tempete (politique|mediatique)|seisme politique"
         )
 
-        fun tokens(s: String) = withoutArabicPrefixes(normalize(s)).trim().split(' ').filter { it.length >= 3 }.toSet()
+        fun tokens(s: String) = tokensOf(normalize(s))
+        fun tokensOf(normalized: String) = withoutArabicPrefixes(normalized).trim().split(' ').filter { it.length >= 3 }.toSet()
 
         /** Words that many unrelated headlines share: "crash", "road", "killed". */
         private val COMMON by lazy {
@@ -126,8 +141,8 @@ enum class Topic(
             // Arabic glues "and", "in", "the" onto words, so look at the bare forms as well.
             val bare = withoutArabicPrefixes(t)
             return entries.filterTo(LinkedHashSet()) { topic ->
-                topic.needles.any { it in t || it in bare } ||
-                    (topic.first.any { it in t || it in bare } && topic.second.any { it in t || it in bare })
+                topic.needles.isIn(t) || topic.needles.isIn(bare) ||
+                    ((topic.first.isIn(t) || topic.first.isIn(bare)) && (topic.second.isIn(t) || topic.second.isIn(bare)))
             }
         }
     }

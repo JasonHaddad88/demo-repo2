@@ -362,16 +362,16 @@ class MainActivity : Activity() {
             Repo.rearrange()
             Toast.makeText(this, R.string.story_hidden, Toast.LENGTH_SHORT).show()
         }
-        options += getString(R.string.hide_outlet, s.lead.source) to {
+        options += getString(R.string.hide_outlet, NewsAdapter.isolate(s.lead.source)) to {
             prefs.hiddenOutlets += s.lead.source
             Repo.rearrange()
-            Toast.makeText(this, getString(R.string.outlet_hidden, s.lead.source), Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.outlet_hidden, NewsAdapter.isolate(s.lead.source)), Toast.LENGTH_LONG).show()
         }
         AlertDialog.Builder(this).setItems(options.map { it.first }.toTypedArray()) { _, i -> options[i].second() }.show()
     }
 
     private fun showReports(s: Story) {
-        val lines = s.reports.map { it.title + "\n" + getString(R.string.source_time, it.source, NewsAdapter.ago(this, it.time)) + "\n" }
+        val lines = s.reports.map { it.title + "\n" + NewsAdapter.sourceAndTime(this, it) + "\n" }
         AlertDialog.Builder(this).setItems(lines.toTypedArray()) { _, i -> read(s.reports[i]) }.show()
     }
 

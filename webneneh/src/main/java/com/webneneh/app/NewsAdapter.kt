@@ -2,6 +2,7 @@ package com.webneneh.app
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.text.BidiFormatter
 import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
@@ -81,7 +82,7 @@ class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (St
             text = item.title
             if (!lead) setTextColor(c.getColor(if (item.key in read) R.color.ink_soft else R.color.ink))
         }
-        v.findViewById<TextView>(R.id.meta).text = c.getString(R.string.source_time, item.source, ago(c, item.time))
+        v.findViewById<TextView>(R.id.meta).text = sourceAndTime(c, item)
         v.findViewById<TextView>(R.id.others).apply {
             visibility = if (s.others > 0) View.VISIBLE else View.GONE
             text = c.resources.getQuantityString(R.plurals.other_outlets, s.others, s.others)
@@ -107,6 +108,11 @@ class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (St
         private const val CARD = 0
         private const val LEAD = 1
         private const val HEADING = 2
+
+        /** Keeps an Arabic name from shuffling the English around it, and the other way round. */
+        fun isolate(s: String): String = BidiFormatter.getInstance().unicodeWrap(s)
+
+        fun sourceAndTime(c: Context, i: Item): String = c.getString(R.string.source_time, isolate(i.source), ago(c, i.time))
 
         fun ago(c: Context, time: Long): CharSequence {
             val now = System.currentTimeMillis()
