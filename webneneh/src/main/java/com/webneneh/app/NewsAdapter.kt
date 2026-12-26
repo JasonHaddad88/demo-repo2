@@ -11,6 +11,7 @@ import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.TextView
 import java.util.Calendar
+import kotlin.math.roundToInt
 
 /** The Live list: story cards under headings that say when they came out. */
 class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (Story) -> Unit) : BaseAdapter() {
@@ -21,10 +22,16 @@ class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (St
     var stories: List<Story> = emptyList()
         private set
     private var read: Set<String> = emptySet()
+    private var near: Near? = null
 
-    /** The newest story gets a large card, but only if it is urgent and really recent, and [allowLead] is set. */
-    fun show(list: List<Story>, readKeys: Set<String>, allowLead: Boolean) {
-        val out = ArrayList<Row>(list.size + 5)
+    /**
+     * The first story gets a large card, but only if it is urgent and really recent, and [allowLead] is set.
+     * Those in [close] go first, under a heading of their own.
+     */
+    fun show(list: List<Story>, readKeys: Set<String>, allowLead: Boolean, near: Near? = null, close: List<Story> = emptyList()) {
+        this.near = near
+        val rest = if (close.isEmpty()) list else list - close.toSet()
+        val out = ArrayList<Row>(list.size + 6)
         val now = System.currentTimeMillis()
         val midnight = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
@@ -32,7 +39,10 @@ class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (St
         val today = midnight.timeInMillis
         val yesterday = midnight.apply { add(Calendar.DAY_OF_MONTH, -1) }.timeInMillis
         var last = 0
-        list.forEachIndexed { i, s ->
+        fun card(s: Story, first: Boolean) = Row(0, s, if (first && allowLead && isUrgent(s, now)) LEAD else CARD)
+        if (close.isNotEmpty()) out += Row(R.string.near_you, null, HEADING)
+        close.forEachIndexed { i, s -> out += card(s, i == 0) }
+        rest.forEachIndexed { i, s ->
             val heading = when {
                 now - s.lead.time < DateUtils.HOUR_IN_MILLIS -> R.string.when_hour
                 s.lead.time >= today -> R.string.when_today
@@ -41,9 +51,9 @@ class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (St
                 else -> R.string.when_older
             }
             if (heading != last) { out += Row(heading, null, HEADING); last = heading }
-            out += Row(0, s, if (i == 0 && allowLead && isUrgent(s, now)) LEAD else CARD)
+            out += card(s, i == 0 && close.isEmpty())
         }
-        stories = list
+        stories = close + rest
         read = readKeys
         rows = out
         notifyDataSetChanged()
@@ -82,7 +92,10 @@ class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (St
             text = item.title
             if (!lead) setTextColor(c.getColor(if (item.key in read) R.color.ink_soft else R.color.ink))
         }
-        v.findViewById<TextView>(R.id.meta).text = sourceAndTime(c, item)
+        v.findViewById<TextView>(R.id.meta).text = near?.distance(s.spots)?.let { km ->
+            c.getString(R.string.source_time, sourceAndTime(c, item),
+                if (km < 1) c.getString(R.string.dist_here) else c.getString(R.string.dist, km.roundToInt()))
+        } ?: sourceAndTime(c, item)
         v.findViewById<TextView>(R.id.others).apply {
             visibility = if (s.others > 0) View.VISIBLE else View.GONE
             text = c.resources.getQuantityString(R.plurals.other_outlets, s.others, s.others)

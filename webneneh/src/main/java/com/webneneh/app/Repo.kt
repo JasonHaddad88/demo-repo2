@@ -99,12 +99,13 @@ object Repo {
         val shown = list().filter(mutes::allows)
         if (!ready && shown.isNotEmpty()) {
             // Just started: show the saved news at once, then tidy it.
-            stories = Stories.ungrouped(shown)
+            stories = Stories.ungrouped(shown).onEach { if (prefs.near != null) it.spots }
             ready = true
             main.post { listener?.invoke() }
         }
         val start = SystemClock.elapsedRealtime()
-        stories = Stories.group(shown)
+        // Looks up the places here, where there is time, rather than while drawing.
+        stories = Stories.group(shown).onEach { it.spots }
         Log.i("Repo", "Arranged ${shown.size} in ${SystemClock.elapsedRealtime() - start} ms")
         allHidden = shown.isEmpty() && list().isNotEmpty()
         ready = true

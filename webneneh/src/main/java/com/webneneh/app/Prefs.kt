@@ -43,6 +43,22 @@ class Prefs(c: Context) {
         get() = p.getStringSet("quietTopics", null)?.mapNotNull { n -> Topic.entries.firstOrNull { it.name == n } }?.toSet().orEmpty()
         set(v) = p.edit().putStringSet("quietTopics", v.map { it.name }.toSet()).apply()
     val mutes get() = Mutes(hiddenOutlets, Alerts.parseWords(hideWords), hiddenStories, hideOpinion)
+    /** "auto" for the phone's own position, the name of a [City], or null when the reader has not said. */
+    val place: String?
+        get() = p.getString("place", null)
+    val near: Near?
+        get() = if (place == null || !p.contains("lat")) null
+            else Near(p.getFloat("lat", 0f).toDouble(), p.getFloat("lon", 0f).toDouble(), nearKm)
+    fun setPlace(name: String, lat: Double, lon: Double) =
+        p.edit().putString("place", name).putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).apply()
+    fun forgetPlace() = p.edit().remove("place").remove("lat").remove("lon").remove("nearOnly").apply()
+    var nearKm: Int
+        get() = p.getInt("nearKm", 10)
+        set(v) = p.edit().putInt("nearKm", v).apply()
+    /** Alert only for stories near [near]. Chosen words still count anywhere. */
+    var nearOnly: Boolean
+        get() = p.getBoolean("nearOnly", false)
+        set(v) = p.edit().putBoolean("nearOnly", v).apply()
     /** Stories already opened. */
     var read: Set<String>
         get() = p.getStringSet("read", null)?.toSet().orEmpty()

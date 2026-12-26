@@ -43,6 +43,32 @@
     <string name="empty_offline">تعذّر تحميل الأخبار. تحقّق من اتصالك. سيواصل Webneneh المحاولة.</string>
     <string name="empty_topic">لا أخبار عن هذا الموضوع خلال الأسبوع الماضي.</string>
     <string name="empty_none">لا أخبار بعد.</string>
+    <string name="near_me">بالقرب مني</string>
+    <string name="near_you">بالقرب منك</string>
+    <string name="where">أين أنت؟</string>
+    <string name="use_location">استخدام موقعي</string>
+    <string name="my_location">موقعي</string>
+    <string name="choose">اختيار</string>
+    <string name="change">تغيير</string>
+    <string name="no_place">غير محدد</string>
+    <string name="stop_near">إيقاف «بالقرب مني»</string>
+    <string name="finding">جارٍ تحديد موقعك…</string>
+    <string name="no_location">تعذّر تحديد موقعك. فعّل الموقع من إعدادات الهاتف أو اختر مدينة.</string>
+    <string name="outside">يبدو أنك خارج لبنان. اختر مدينة بدلًا من ذلك.</string>
+    <string name="dist">نحو %1$d كم</string>
+    <string name="dist_here">قريب منك</string>
+    <string name="km">%1$d كم</string>
+    <string name="near_note">يعرض الأخبار التي تذكر مكانًا ضمن هذه المسافة. موقعك لا يغادر هاتفك.</string>
+    <string name="set_near_only">نبّهني فقط بالأماكن القريبة مني</string>
+    <string name="set_near_only_note">بحسب مكانك عند آخر فتح للتطبيق. لا يشمل الأخبار التي لا تذكر مكانًا. الكلمات التي تختارها أدناه تُحتسب دائمًا.</string>
+    <string name="empty_near">لا أخبار بالقرب منك. يمكنك زيادة المسافة من الإعدادات.</string>
+    <string name="map_incidents">الحوادث</string>
+    <string name="map_waze">حركة السير</string>
+    <string name="map_whole">كل لبنان</string>
+    <string name="map_note">آخر 24 ساعة. تشير العلامات إلى المدينة أو المنطقة المذكورة في العنوان، لا إلى الموقع الدقيق.</string>
+    <string name="my_place">الانتقال إلى موقعي</string>
+    <string name="zoom_in">تكبير</string>
+    <string name="zoom_out">تصغير</string>
     <string name="topic_all">الكل</string>
     <string name="topic_accident">حوادث سير</string>
     <string name="topic_closure">طرق مقطوعة</string>
@@ -105,11 +131,19 @@
     <string name="one_language">اختر لغة واحدة على الأقل</string>
     <string name="notifications_blocked">التنبيهات محظورة. اسمح بها من إعدادات الهاتف.</string>
     <string name="no_app">لا يوجد تطبيق لفتح هذا</string>
-    <string name="about">يجمع Webneneh العناوين من مصادر إخبارية علنية ويصنّفها بحسب كلماتها، لذا قد يخطئ أحيانًا. في حالات الطوارئ، اتصل هاتفيًا.\n\nمن المصادر: MTV وLBCI والجديد وOTV والوكالة الوطنية للإعلام والنهار والنشرة وIMLebanon وليبانون ديبايت وVDL News والأخبار وL’Orient-Le Jour وIci Beyrouth ونهارنت، ومعظمها عبر أخبار Google.</string>
+    <string name="about">يجمع Webneneh العناوين من مصادر إخبارية علنية ويصنّفها بحسب كلماتها، لذا قد يخطئ أحيانًا. في حالات الطوارئ، اتصل هاتفيًا.\n\nمن المصادر: MTV وLBCI والجديد وOTV والوكالة الوطنية للإعلام والنهار والنشرة وIMLebanon وليبانون ديبايت وVDL News والأخبار وL’Orient-Le Jour وIci Beyrouth ونهارنت، ومعظمها عبر أخبار Google.\n\nمواقع المدن: GeoNames (CC BY 4.0). حدود الخريطة: Natural Earth.</string>
     <string name="channel_alerts">تنبيهات الأخبار</string>
     <string name="channel_watch">مراقبة مباشرة</string>
     <string name="watch_title">المراقبة المباشرة مفعّلة</string>
     <string name="watch_text">التحقق من الأخبار كل دقيقتين</string>
+    <plurals name="map_stories" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">خريطة عليها %d أخبار</item>
+        <item quantity="one">خريطة عليها خبر واحد</item>
+        <item quantity="two">خريطة عليها خبران</item>
+        <item quantity="few">خريطة عليها %d أخبار</item>
+        <item quantity="many">خريطة عليها %d خبرًا</item>
+        <item quantity="other">خريطة عليها %d خبر</item>
+    </plurals>
     <plurals name="other_outlets" tools:ignore="ImpliedQuantity">
         <item quantity="zero">%d مصادر أخرى</item>
         <item quantity="one">مصدر آخر</item>

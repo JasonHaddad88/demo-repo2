@@ -8,6 +8,8 @@ class Story(val reports: List<Item>) {
     val topics: Set<Topic> = reports.flatMapTo(LinkedHashSet()) { it.topics }.sortedBy { it.ordinal }.toCollection(LinkedHashSet())
     /** Outlets besides the one shown. */
     val others: Int = reports.mapTo(HashSet()) { it.source }.size - 1
+    /** Where it happened, from the first report that says. */
+    val spots: List<Spot> by lazy { reports.firstNotNullOfOrNull { r -> Spots.of(r.title).ifEmpty { null } }.orEmpty() }
     fun has(key: String) = reports.any { it.key == key }
 }
 

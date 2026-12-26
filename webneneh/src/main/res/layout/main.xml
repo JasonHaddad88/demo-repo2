@@ -44,12 +44,28 @@
         </LinearLayout>
 
         <LinearLayout android:id="@+id/mapPanel" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:visibility="gone">
+            <LinearLayout android:id="@+id/mapModes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingHorizontal="20dp" android:paddingBottom="10dp" />
             <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none"
                 android:clipToPadding="false" android:paddingHorizontal="20dp" android:paddingBottom="10dp">
                 <LinearLayout android:id="@+id/cities" android:orientation="horizontal" android:layout_width="wrap_content" android:layout_height="wrap_content" />
             </HorizontalScrollView>
             <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
-                <WebView android:id="@+id/web" android:layout_width="match_parent" android:layout_height="match_parent" />
+                <LinearLayout android:id="@+id/pinPanel" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+                        <com.webneneh.app.PinMap android:id="@+id/pins" android:layout_width="match_parent" android:layout_height="match_parent" />
+                        <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="14dp" android:orientation="vertical">
+                        <ImageView android:id="@+id/mapMe" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginTop="10dp" android:background="@drawable/chip" android:contentDescription="@string/my_place"
+                            android:scaleType="center" android:src="@drawable/ic_near" android:tint="@color/ink" />
+                        <ImageView android:id="@+id/mapIn" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginTop="10dp" android:background="@drawable/chip" android:contentDescription="@string/zoom_in"
+                            android:scaleType="center" android:src="@drawable/ic_plus" android:tint="@color/ink" />
+                        <ImageView android:id="@+id/mapOut" android:layout_width="48dp" android:layout_height="48dp" android:layout_marginTop="10dp" android:background="@drawable/chip" android:contentDescription="@string/zoom_out"
+                            android:scaleType="center" android:src="@drawable/ic_minus" android:tint="@color/ink" />
+                        </LinearLayout>
+                    </FrameLayout>
+                    <TextView android:id="@+id/mapNote" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="20dp" android:paddingVertical="8dp"
+                        android:text="@string/map_note" android:textAlignment="viewStart" android:textColor="@color/ink_soft" android:textSize="13sp" />
+                </LinearLayout>
+                <WebView android:id="@+id/web" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone" />
                 <LinearLayout android:id="@+id/mapError" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
                     android:orientation="vertical" android:padding="32dp" android:visibility="gone">
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:text="@string/map_failed"
@@ -90,6 +106,12 @@
             <TextView style="@style/Heading" android:text="@string/head_theme" />
             <LinearLayout android:id="@+id/themes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" />
             <TextView style="@style/Note" android:text="@string/theme_note" />
+            <TextView style="@style/Heading" android:text="@string/near_me" />
+            <LinearLayout android:id="@+id/placeRow" style="@style/Group" />
+            <LinearLayout android:id="@+id/nearOptions" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <LinearLayout android:id="@+id/distances" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal" />
+            </LinearLayout>
+            <TextView style="@style/Note" android:text="@string/near_note" />
             <TextView style="@style/Heading" android:text="@string/head_alerts" />
             <Switch android:id="@+id/alerts" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/set_alerts" android:textColor="@color/ink" android:textSize="17sp" />
             <TextView style="@style/Note" android:text="@string/set_alerts_note" />
@@ -97,6 +119,9 @@
             <Switch android:id="@+id/watch" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
                 android:minHeight="48dp" android:text="@string/set_watch" android:textColor="@color/ink" android:textSize="17sp" />
             <TextView style="@style/Note" android:text="@string/set_watch_note" />
+            <Switch android:id="@+id/nearOnly" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+                android:minHeight="48dp" android:text="@string/set_near_only" android:textColor="@color/ink" android:textSize="17sp" />
+            <TextView style="@style/Note" android:text="@string/set_near_only_note" />
             <TextView style="@style/Heading" android:text="@string/set_topics" />
             <LinearLayout android:id="@+id/alertTopics" style="@style/Group" />
             <TextView style="@style/Heading" android:labelFor="@+id/words" android:text="@string/set_words" />

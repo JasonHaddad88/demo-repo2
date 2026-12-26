@@ -44,6 +44,32 @@
     <string name="empty_offline">Can’t reach the news. Check your connection. Webneneh keeps trying.</string>
     <string name="empty_topic">Nothing on this topic in the past week.</string>
     <string name="empty_none">No news yet.</string>
+    <string name="near_me">Near me</string>
+    <string name="near_you">Near you</string>
+    <string name="where">Where are you?</string>
+    <string name="use_location">Use my location</string>
+    <string name="my_location">My location</string>
+    <string name="choose">Choose</string>
+    <string name="change">Change</string>
+    <string name="no_place">Not set</string>
+    <string name="stop_near">Turn off “Near me”</string>
+    <string name="finding">Finding your location…</string>
+    <string name="no_location">Couldn’t find your location. Turn it on in your phone’s settings, or choose a town.</string>
+    <string name="outside">You seem to be outside Lebanon. Choose a town instead.</string>
+    <string name="dist">about %1$d km</string>
+    <string name="dist_here">nearby</string>
+    <string name="km">%1$d km</string>
+    <string name="near_note">Shows stories that name a place within this distance. Your location stays on your phone.</string>
+    <string name="set_near_only">Only alert me about places near me</string>
+    <string name="set_near_only_note">Based on where you last opened the app. Stories that don’t name a place are left out. Your chosen words below always count.</string>
+    <string name="empty_near">Nothing reported near you. You can widen the distance in Settings.</string>
+    <string name="map_incidents">Incidents</string>
+    <string name="map_waze">Live traffic</string>
+    <string name="map_whole">All Lebanon</string>
+    <string name="map_note">Past 24 hours. Pins mark the town or area in the headline, not the exact spot.</string>
+    <string name="my_place">Go to my place</string>
+    <string name="zoom_in">Zoom in</string>
+    <string name="zoom_out">Zoom out</string>
     <string name="topic_count" translatable="false">%1$s  %2$s</string>
     <string name="source_time" translatable="false">%1$s · %2$s</string>
     <string name="topic_all">All</string>
@@ -110,11 +136,15 @@
     <string name="one_language">Keep at least one language</string>
     <string name="notifications_blocked">Notifications are blocked. Allow them in your phone’s settings.</string>
     <string name="no_app">No app can open this</string>
-    <string name="about">Webneneh gathers headlines from public news sources and sorts them by their wording, so some may be misplaced or wrong. In an emergency, call.\n\nOutlets include MTV, LBCI, Al Jadeed, OTV, the National News Agency, Annahar, Elnashra, IMLebanon, Lebanon Debate, VDL News, Al Akhbar, L’Orient-Le Jour, Ici Beyrouth and Naharnet, mostly through Google News.</string>
+    <string name="about">Webneneh gathers headlines from public news sources and sorts them by their wording, so some may be misplaced or wrong. In an emergency, call.\n\nOutlets include MTV, LBCI, Al Jadeed, OTV, the National News Agency, Annahar, Elnashra, IMLebanon, Lebanon Debate, VDL News, Al Akhbar, L’Orient-Le Jour, Ici Beyrouth and Naharnet, mostly through Google News.\n\nTown locations: GeoNames (CC BY 4.0). Map outline: Natural Earth.</string>
     <string name="channel_alerts">News alerts</string>
     <string name="channel_watch">Live watch</string>
     <string name="watch_title">Live watch is on</string>
     <string name="watch_text">Checking for news every 2 minutes</string>
+    <plurals name="map_stories" tools:ignore="ImpliedQuantity">
+        <item quantity="one">Map with %d story</item>
+        <item quantity="other">Map with %d stories</item>
+    </plurals>
     <plurals name="other_outlets" tools:ignore="ImpliedQuantity">
         <item quantity="one">%d more outlet</item>
         <item quantity="other">%d more outlets</item>

@@ -156,6 +156,57 @@ class CoreTest {
         assertEquals("لبنان الأغلى", Sources.cleanTitle("لبنان الأغلى | ليبانون فايلز - موقع مستقل - اخبار لبنان والعالم", "Lebanonfiles"))
     }
 
+    private fun places(title: String) = Spots.of(title).map { it.names.first() }.toSet()
+
+    @Test fun placesAreInsideLebanon() {
+        for (s in Spots.ALL) {
+            // The outline is coarse at the coast and the borders, so allow two kilometres.
+            val d = 0.02
+            assertTrue("${s.names}", listOf(0.0 to 0.0, d to 0.0, -d to 0.0, 0.0 to d, 0.0 to -d).any { (a, b) -> Outline.contains(s.lat + a, s.lon + b) })
+        }
+        val all = Spots.ALL.flatMap { it.names }
+        assertEquals("a name means one place", all.size, all.toSet().size)
+        assertFalse("Damascus", Outline.contains(33.51, 36.29))
+        assertFalse("the sea", Outline.contains(33.9, 35.3))
+    }
+
+    @Test fun findsWhereItHappened() {
+        assertEquals(setOf("ضهر البيدر"), places("حادث سير مروع على طريق ضهر البيدر"))
+        assertEquals("a suburb, not the capital as well", setOf("الطيونه"), places("قطع طريق الطيونة في بيروت"))
+        assertEquals(setOf("مطار رفيق الحريري"), places("Beirut airport road blocked by protesters in Beirut"))
+        assertEquals("joined-on words", setOf("البقاع"), places("انزلاق شاحنة بالبقاع"))
+        assertEquals("a town, not its district as well", setOf("حلبا"), places("حريق في حلبا - عكار"))
+        assertEquals(setOf("صيدا", "مدينه صور"), places("زحمة سير بين صيدا ومدينة صور"))
+        assertEquals("with pictures, not in Tyre", emptySet<String>(), places("بالصور: حريق كبير"))
+        assertEquals(setOf("بنت جبيل"), places("غارة على أطراف بنت جبيل"))
+        for (t in listOf("مجلس الوزراء يقر الموازنة", "لبنان يسجل رقماً قياسياً بأكبر أرزة بشرية", "سرعة عالية وراء الحادث", "للمرة الأولى في لبنان",
+            "تجاوز الخطوط الحمراء", "القوة الناعمة", "نازحون في الخيام", "نقل المصابين جواً وبراً")) assertEquals(t, emptySet<String>(), places(t))
+    }
+
+    @Test fun measuresHowNear() {
+        val jounieh = Near(33.981, 35.618, 10)
+        val zouk = Spots.of("حادث سير في زوق مصبح")
+        assertTrue(jounieh.covers(zouk))
+        assertEquals(3.1, jounieh.distance(zouk)!!, 0.3)
+        assertFalse(jounieh.covers(Spots.of("حادث سير في طرابلس")))
+        assertTrue("inside the district", jounieh.covers(Spots.of("عاصفة تضرب كسروان")))
+        assertFalse("nowhere is not near", jounieh.covers(emptyList()))
+        assertNull(jounieh.distance(emptyList()))
+        // Known road distance aside, Beirut to Tripoli is about 68 km as the crow flies.
+        assertEquals(68.0, Spots.of("بيروت")[0].distance(34.434, 35.844), 2.0)
+    }
+
+    @Test fun alertsOnlyForPlacesNearby() {
+        val near = report("حادث سير في زوق مصبح", 5, "A")
+        val far = report("حادث سير في طرابلس", 5, "A")
+        val nowhere = report("حادث سير مروع اليوم", 5, "A")
+        val here = Near(33.981, 35.618, 10)
+        fun picked(words: List<String>, n: Near?) = Alerts.pick(listOf(near, far, nowhere), emptySet(), setOf(Topic.ACCIDENT), words, now, n).map { it.key }.toSet()
+        assertEquals(setOf(near.key), picked(emptyList(), here))
+        assertEquals("chosen words count anywhere", setOf(near.key, far.key), picked(Alerts.parseWords("طرابلس"), here))
+        assertEquals(3, picked(emptyList(), null).size)
+    }
+
     @Test fun quietTopicsSurviveBusyDays() {
         val m = LinkedHashMap<String, Item>()
         repeat(2000) { i -> item("Politics story $i", i.toLong()).copy(link = "https://x.test/p$i", topics = setOf(Topic.POLITICS)).let { m[it.key] = it } }
