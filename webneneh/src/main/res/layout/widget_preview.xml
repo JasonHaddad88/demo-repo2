@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_dark" android:orientation="vertical" android:paddingBottom="8dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_marginStart="16dp" android:importantForAccessibility="no" android:src="@mipmap/ic_launcher" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:fontFamily="sans-serif-black" android:maxLines="1"
+            android:text="@string/app_name" android:textColor="#EDF4EE" android:textSize="17sp" />
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="10dp" android:layout_weight="1" android:ellipsize="end" android:maxLines="1"
+            android:textAlignment="viewEnd" android:textColor="#9FB1A3" android:textSize="13sp" />
+        <ImageView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="4dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:contentDescription="@string/refresh"
+            android:scaleType="center" android:src="@drawable/ic_refresh" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="12dp" android:importantForAccessibility="no" android:src="@drawable/ic_accident" android:tint="#FF7A84" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:maxLines="2" android:text="@string/sample_1" android:textColor="#EDF4EE" android:textSize="14.5sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="12dp" android:importantForAccessibility="no" android:src="@drawable/ic_closure" android:tint="#FFB067" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:maxLines="2" android:text="@string/sample_2" android:textColor="#EDF4EE" android:textSize="14.5sp" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="48dp" android:paddingHorizontal="16dp">
+        <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="12dp" android:importantForAccessibility="no" android:src="@drawable/ic_traffic" android:tint="#FFB067" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:maxLines="2" android:text="@string/sample_3" android:textColor="#EDF4EE" android:textSize="14.5sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -37,6 +37,7 @@ object Place {
         "الامارات,امارات,ابوظبي,ابو ظبي,دبي,الشارقة,عجمان,الرياض,جدة,القاهرة,بغداد,اربيل,طهران,هرمز,مضيق هرمز,انقرة,اسطنبول,موسكو,كييف,لندن,باريس," +
         "برلين,مدريد,روما,بروكسل,نيويورك,كاليفورنيا,تكساس,لوس انجلوس,فلوريدا,بكين,طوكيو,الدوحة,المنامة,مسقط,صنعاء,عدن,الخرطوم,بنغازي,طرابلس الغرب," +
         "الرباط,الدار البيضاء,اميركا,امريكا,بريطانيا,روسيا,سوريا,غزة,رفح,خان يونس,الضفة الغربية,فلسطين,ترامب,ترمب,بوتين,زيلينسكي,ايزنكوت,نتنياهو,نتانياهو,بوكو حرام,الحوثي,الحوثيين,حوثيين,عهد الاسد,بشار الاسد,السلطات السورية,الخارجية السورية,صيدنايا,البنتاغون,الكرملين,البيت الابيض,واشنطن,هيغسيث,دمشق,حلب,حمص,السويداء,درعا," +
+        "عراقجي,خامنئي,بزشكيان,قاليباف,لاريجاني,الحرس الثوري,اردوغان,روبيو,احمد الشرع,araghchi,khamenei,pezeshkian,ghalibaf,larijani,erdogan,rubio," +
         "كوريا,هونغ كونغ,اوروبا,القارة الافريقية," +
         "uae,emirates,dubai,abu dhabi,sharjah,ksa,riyadh,jeddah,cairo,baghdad,tehran,hormuz,ankara,istanbul,moscow,kyiv,london,paris,berlin,madrid,rome," +
         "new york,california,texas,los angeles,florida,beijing,tokyo,doha,usa,u s,uk,britain,russia,syria,gaza,rafah,west bank,palestine,trump,putin,zelensky,eisenkot,netanyahu,houthi,houthis,pentagon,kremlin,white house,washington,damascus,aleppo,homs,jordan s,hong kong,korea," +

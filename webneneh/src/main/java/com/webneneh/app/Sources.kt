@@ -47,6 +47,9 @@ object Sources {
         search("roads", "en", 300, "Lebanon Beirut (\"road closed\" OR \"traffic\" OR \"car crash\" OR \"road accident\") when:7d"),
         search("roads", "fr", 300, "Liban (\"accident de la route\" OR embouteillages OR \"route coupée\") when:7d"),
         search("alerts", "ar", 180, "لبنان (عاصفة OR حريق OR هزة OR الطقس OR المحروقات) when:2d"),
+        search("power", "ar", 900, "لبنان (\"كهرباء لبنان\" OR \"ساعات التغذية\" OR \"التيار الكهربائي\" OR المولدات) when:5d"),
+        search("power", "en", 1800, "Lebanon (EDL OR electricity OR \"power cuts\") when:7d"),
+        search("power", "fr", 1800, "Liban (EDL OR électricité) when:7d"),
         search("records", "ar", 3600, "لبنان \"غينيس\"", Topic.RECORD),
         search("records", "en", 3600, "Lebanon Lebanese \"Guinness World Record\"", Topic.RECORD),
         search("records", "fr", 3600, "Liban libanais \"record du monde\"", Topic.RECORD)
@@ -100,7 +103,7 @@ object Sources {
     private val CUT_OFF = Regex("\\s*[-–|]\\s*(\\.{2,}|…)?$")
 
     /** Raise this whenever headlines are cleaned differently. */
-    const val RULES = 3
+    const val RULES = 4
 
     /** A saved story by today's rules, or null when it no longer belongs. */
     fun rejudge(i: Item): Item? {

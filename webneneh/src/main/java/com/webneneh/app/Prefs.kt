@@ -59,6 +59,10 @@ class Prefs(c: Context) {
     var nearOnly: Boolean
         get() = p.getBoolean("nearOnly", false)
         set(v) = p.edit().putBoolean("nearOnly", v).apply()
+    /** The last fuel prices found. */
+    var fuel: Fuel?
+        get() = p.getString("fuel", null)?.let { runCatching { Fuel.fromJson(it) }.getOrNull() }
+        set(v) = p.edit().putString("fuel", v?.toJson()).apply()
     /** Stories already opened. */
     var read: Set<String>
         get() = p.getStringSet("read", null)?.toSet().orEmpty()

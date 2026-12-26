@@ -85,6 +85,16 @@
             <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="-20dp" android:layout_marginEnd="-20dp" android:clipToPadding="false" android:paddingHorizontal="20dp" android:scrollbars="none">
                 <LinearLayout android:id="@+id/emergency" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
             </HorizontalScrollView>
+            <TextView style="@style/Heading" android:text="@string/head_fuel" />
+            <LinearLayout android:id="@+id/fuel" style="@style/Group" />
+            <TextView android:id="@+id/fuelNote" style="@style/Note" />
+            <TextView style="@style/Heading" android:text="@string/head_airport" />
+            <LinearLayout android:id="@+id/directions" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp" android:orientation="horizontal" />
+            <LinearLayout android:id="@+id/flights" style="@style/Group" />
+            <TextView android:id="@+id/flightsNote" style="@style/Note" />
+            <TextView style="@style/Heading" android:text="@string/head_power" />
+            <LinearLayout android:id="@+id/power" style="@style/Group" />
+            <TextView style="@style/Note" android:text="@string/power_note" />
             <TextView style="@style/Heading" android:text="@string/head_rate" />
             <LinearLayout android:id="@+id/rate" style="@style/Group" />
             <TextView android:id="@+id/rateNote" style="@style/Note" />
@@ -113,6 +123,11 @@
                 <LinearLayout android:id="@+id/distances" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal" />
             </LinearLayout>
             <TextView style="@style/Note" android:text="@string/near_note" />
+            <LinearLayout android:id="@+id/widgetPart" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/Heading" android:text="@string/widget_name" />
+                <LinearLayout android:id="@+id/widgetRow" style="@style/Group" />
+                <TextView style="@style/Note" android:text="@string/widget_note" />
+            </LinearLayout>
             <TextView style="@style/Heading" android:text="@string/head_alerts" />
             <Switch android:id="@+id/alerts" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/set_alerts" android:textColor="@color/ink" android:textSize="17sp" />
             <TextView style="@style/Note" android:text="@string/set_alerts_note" />

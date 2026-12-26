@@ -36,6 +36,11 @@ object Stories {
     fun isOpinion(i: Item) = i.topics.none { it in HAZARDS } &&
         ('?' in i.title || '؟' in i.title || " ${i.key} ".let { text -> OPINION.any { it in text } })
 
+    private val LABELS = setOf("عاجل", "بالفيديو", "بالصور", "فيديو", "بالصوره", "breaking", "video", "photos", "urgent", "en images")
+
+    /** "So-and-so: we will never accept this". A label such as "Breaking:" is not a speaker. */
+    fun isRemark(i: Item) = i.title.substringBefore(':', "").let { it.isNotEmpty() && Topic.normalize(it).trim() !in LABELS }
+
     /** What a headline says, worked out once: this is the slow part, and most stories stay from one check to the next. */
     private class Facts(item: Item) {
         // The key is the headline already normalized.

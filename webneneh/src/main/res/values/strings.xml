@@ -102,6 +102,35 @@
     <string name="head_rate">US dollar</string>
     <string name="lbp_note">Lebanese pounds for 1 USD</string>
     <string name="rate_note">Published %1$s. Rates by Exchange Rate API. Street prices may differ.</string>
+    <string name="head_fuel">Fuel prices</string>
+    <string name="fuel_95">Petrol 95, 20 litres</string>
+    <string name="fuel_98">Petrol 98, 20 litres</string>
+    <string name="fuel_diesel">Diesel, 20 litres</string>
+    <string name="fuel_gas">Gas cylinder</string>
+    <string name="pounds">LBP %1$s</string>
+    <string name="price_both">%1$s\n≈ $%2$s</string>
+    <string name="fuel_note">Energy Ministry prices from %1$s, as reported by %2$s. Dollar amounts are worked out from the rate below.</string>
+    <string name="head_airport">Beirut airport</string>
+    <string name="arrivals">Arrivals</string>
+    <string name="departures">Departures</string>
+    <string name="flight" translatable="false">%1$s %2$s · %3$s</string>
+    <string name="flight_status" translatable="false">%1$s\n%2$s</string>
+    <string name="expected">Expected %1$s</string>
+    <string name="all_flights">See all flights</string>
+    <string name="flights_note">From the airport’s own board, read %1$s. Check with your airline before you travel.</string>
+    <string name="head_power">Electricity news</string>
+    <string name="no_power_news">No electricity news this week</string>
+    <string name="power_note">There is no official outage schedule that apps can read, so this shows the news instead.</string>
+    <string name="updated_at">Updated %1$s</string>
+    <string name="checking_short">Checking…</string>
+    <string name="empty_widget">No news to show right now</string>
+    <string name="widget_name">Home screen widget</string>
+    <string name="widget_about">Urgent news and road closures</string>
+    <string name="widget_add">Add</string>
+    <string name="widget_note">Updates about every 15 minutes, or when you tap its refresh button.</string>
+    <string name="sample_1">Car accident on the Jounieh highway</string>
+    <string name="sample_2">Dahr el Baidar road closed by snow</string>
+    <string name="sample_3">Heavy traffic at Beirut’s northern entrance</string>
     <string name="head_weather">Weather now</string>
     <string name="weather_note" translatable="false">Open-Meteo.com</string>
     <string name="sky_clear">Clear</string>

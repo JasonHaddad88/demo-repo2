@@ -5,7 +5,9 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.UiModeManager
+import android.appwidget.AppWidgetManager
 import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -22,6 +24,7 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.text.Editable
 import android.text.TextWatcher
+import android.text.format.DateUtils
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -41,7 +44,9 @@ import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import java.text.NumberFormat
+import java.util.Locale
 import kotlin.concurrent.thread
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
@@ -52,6 +57,8 @@ class MainActivity : Activity() {
     /** The "Near me" button is chosen instead of a topic. */
     private var nearOnly = false
     private var tab = 0
+    /** Whether the airport section shows departures. */
+    private var departing = false
     private var unseen = 0
     private var searching = false
     private var query: List<String> = emptyList()
@@ -120,6 +127,7 @@ class MainActivity : Activity() {
         buildEmergency()
         buildSettings()
         buildNear()
+        buildWidget()
         showTab(savedInstanceState?.getInt("tab") ?: 0)
         savedInstanceState?.getString("search")?.let { setSearching(true); findViewById<EditText>(R.id.search).setText(it) }
     }
@@ -529,6 +537,14 @@ class MainActivity : Activity() {
             }
         }
         findViewById<TextView>(R.id.rateNote).text = Repo.rate?.let { getString(R.string.rate_note, NewsAdapter.ago(this, it.time)) }.orEmpty()
+        renderFuel(waiting)
+        renderFlights(waiting)
+        findViewById<LinearLayout>(R.id.power).apply {
+            removeAllViews()
+            val about = Repo.stories.filter { Power.isAbout(it.lead.title) }.take(3)
+            for (s in about) infoRow(this, s.lead.title, NewsAdapter.ago(context, s.lead.time)) { open(s.lead.link) }
+            if (about.isEmpty()) infoRow(this, getString(if (Repo.ready && Repo.lastNews > 0) R.string.no_power_news else R.string.loading), "")
+        }
         findViewById<LinearLayout>(R.id.weather).apply {
             removeAllViews()
             val w = Repo.weather
@@ -544,6 +560,56 @@ class MainActivity : Activity() {
                 q.isEmpty() -> infoRow(this, getString(R.string.no_quakes), "")
                 else -> for (x in q) infoRow(this, "%.1f · %s".format(x.magnitude, x.place), NewsAdapter.ago(context, x.time)) { open(x.url) }
             }
+        }
+    }
+
+    private fun renderFuel(waiting: String) {
+        val box = findViewById<LinearLayout>(R.id.fuel)
+        box.removeAllViews()
+        val f = Repo.fuel
+        if (f == null) infoRow(box, waiting, "")
+        else for ((label, pounds) in listOf(R.string.fuel_95 to f.petrol95, R.string.fuel_98 to f.petrol98, R.string.fuel_diesel to f.diesel, R.string.fuel_gas to f.gas)) {
+            val price = getString(R.string.pounds, NumberFormat.getIntegerInstance().format(pounds))
+            infoRow(box, getString(label), Repo.rate?.let { getString(R.string.price_both, price, "%.2f".format(pounds / it.lbpPerUsd)) } ?: price) { open(f.link) }
+        }
+        findViewById<TextView>(R.id.fuelNote).text = f?.let {
+            getString(R.string.fuel_note, DateUtils.formatDateTime(this, it.time, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_WEEKDAY), NewsAdapter.isolate(it.source))
+        }.orEmpty()
+    }
+
+    private fun renderFlights(waiting: String) {
+        val chips = findViewById<LinearLayout>(R.id.directions)
+        if (chips.childCount == 0) for ((label, isDeparture) in listOf(R.string.arrivals to false, R.string.departures to true)) chip(chips, label).apply {
+            (layoutParams as LinearLayout.LayoutParams).let { it.width = 0; it.weight = 1f }
+            setOnClickListener { departing = isDeparture; renderInfo() }
+        }
+        chips.getChildAt(0).isSelected = !departing
+        chips.getChildAt(1).isSelected = departing
+        val box = findViewById<LinearLayout>(R.id.flights)
+        box.removeAllViews()
+        val board = if (departing) Repo.departures else Repo.arrivals
+        val current = board?.current(System.currentTimeMillis()).orEmpty()
+        for (f in current.take(FLIGHTS)) {
+            infoRow(box, getString(R.string.flight, f.time, NewsAdapter.isolate(f.city), NewsAdapter.isolate(f.number)), when {
+                f.status.isNotEmpty() -> getString(R.string.flight_status, NewsAdapter.isolate(Airport.status(f.status, Locale.getDefault().language)), f.actual)
+                abs(f.late) >= 15 -> getString(R.string.expected, f.actual)
+                else -> ""
+            })
+            if (f.late >= 15) box.getChildAt(box.childCount - 1).findViewById<TextView>(R.id.right).setTextColor(getColor(R.color.road))
+        }
+        if (current.isEmpty()) infoRow(box, if (board == null) waiting else getString(R.string.unavailable), "")
+        infoRow(box, getString(R.string.all_flights), "") { open(Airport.url(departing, Locale.getDefault().language == "ar")) }
+        findViewById<TextView>(R.id.flightsNote).text = board?.let { getString(R.string.flights_note, NewsAdapter.ago(this, it.time)) }.orEmpty()
+    }
+
+    private fun buildWidget() {
+        val widgets = getSystemService(AppWidgetManager::class.java)
+        if (widgets == null || !widgets.isRequestPinAppWidgetSupported) {
+            findViewById<View>(R.id.widgetPart).visibility = View.GONE
+            return
+        }
+        infoRow(findViewById<LinearLayout>(R.id.widgetRow), getString(R.string.widget_about), getString(R.string.widget_add)) {
+            widgets.requestPinAppWidget(ComponentName(this, NewsWidget::class.java), null, null)
         }
     }
 
@@ -568,7 +634,7 @@ class MainActivity : Activity() {
             chip(themes, label).apply {
                 (layoutParams as LinearLayout.LayoutParams).let { it.width = 0; it.weight = 1f }
                 isSelected = prefs.theme == code
-                setOnClickListener { if (prefs.theme != code) { prefs.theme = code; tellSystem(code); recreate() } }
+                setOnClickListener { if (prefs.theme != code) { prefs.theme = code; tellSystem(code); NewsWidget.update(this@MainActivity); recreate() } }
             }
         }
         val options = findViewById<View>(R.id.alertOptions)
@@ -671,6 +737,7 @@ class MainActivity : Activity() {
 
     private fun placeChosen(name: String, lat: Double, lon: Double) {
         prefs.setPlace(name, lat, lon)
+        NewsWidget.update(this)
         renderPlace()
         render()
         val then = afterPlace
@@ -771,6 +838,7 @@ class MainActivity : Activity() {
     private fun applyTestRoute() = TestRoute.configure(intent)
 
     private companion object {
+        const val FLIGHTS = 6
         const val MAP_HOST = "embed.waze.com"
         const val AUTO = "auto"
         const val ASK_LOCATION = 2

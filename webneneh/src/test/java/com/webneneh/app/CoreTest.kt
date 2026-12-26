@@ -314,4 +314,75 @@ class CoreTest {
         val i = item("غارة على الجنوب")
         assertEquals(i, Item.fromJson(org.json.JSONObject(i.toJson().toString())))
     }
+
+    private val table = "<p>وأما سعر المازوت فتراجع 29 ألفاً، وبقي سعر الغاز على حاله</p><p>البنزين 95 أوكتان: 2.134.000 ليرة</p><p>البنزين 98 أوكتان: 2.152.000 (+5000)</p>" +
+        "<p>المازوت&nbsp;: 1,956,000 ليرة</p><p>&#x627;لغاز : 1.664.000 (0000)</p>"
+
+    @Test fun readsFuelPrices() {
+        val f = Fuel.parse("<script>var a='95: 9.999.999'</script>$table", now, "MTV Lebanon", "https://x.test/1")!!
+        assertEquals(listOf(2_134_000L, 2_152_000L, 1_956_000L, 1_664_000L), listOf(f.petrol95, f.petrol98, f.diesel, f.gas))
+        assertEquals(f.gas, Fuel.fromJson(f.toJson()).gas)
+        // Anything incomplete or odd is refused rather than shown.
+        assertNull(Fuel.parse(table.replace("1.664.000", "—"), now, "", ""))
+        assertNull(Fuel.parse(table.replace("2.152.000", "2.052.000"), now, "", ""))
+        assertNull(Fuel.parse(table.replace("1,956,000", "91,956,000"), now, "", ""))
+        assertTrue(Fuel.isAbout("أسعارٌ جديدة للمحروقات... هكذا أصبحت"))
+        assertTrue(Fuel.isAbout("ارتفاع البنزين وتراجع المازوت في لبنان"))
+        assertFalse(Fuel.isAbout("Cabinet meets in Baabda"))
+        assertTrue(Fuel.isCurrent(f, now + 13 * 24 * 3600_000L))
+        assertFalse(Fuel.isCurrent(f, now + 15 * 24 * 3600_000L))
+    }
+
+    private fun page(name: String) = javaClass.classLoader!!.getResource("$name.html")!!.readText()
+
+    @Test fun readsTheAirportBoard() {
+        val a = Airport.parse(page("arrivals_en"))
+        assertEquals(10, a.size)
+        val f = a[0]
+        assertEquals(listOf("2026-12-26", "08:00", "IA 1303", "Al Najaf", "Arrived", "07:35"), listOf(f.day, f.time, f.number, f.city, f.status, f.actual))
+        assertEquals(-25, f.late)
+        assertEquals(1798264800000L, f.done) // 08:00 in Beirut, two hours ahead of Greenwich.
+        assertEquals("2026-12-27", a.last().day)
+        assertEquals("", a.last().status)
+        val d = Airport.parse(page("departures_ar"))
+        assertEquals("جينيف", d[0].city)
+        assertEquals("تم اغلاق البوابة", d[0].status)
+        val board = Board(a, now)
+        assertEquals(10, board.current(f.done).size)
+        assertEquals(9, board.current(f.done + 31 * 60_000).size)
+        assertEquals(40, Flight("2026-12-26", "23:50", "ME 1", "X", "", "00:30").late)
+        assertEquals("Retardé", Airport.status("Delayed", "fr"))
+        assertTrue(Airport.parse("<html>Down for maintenance</html>").isEmpty())
+    }
+
+    @Test fun recognisesElectricityNews() {
+        for (t in listOf("كهرباء لبنان: زيادة ساعات التغذية", "رفع تسعيرة المولدات", "EDL announces longer power cuts", "Électricité du Liban : retour du courant", "Lebanon solar firm signs deal")) assertTrue(t, Power.isAbout(t))
+        for (t in listOf("Cabinet meets in Baabda", "إقفال طريق ضهر البيدر", "Seven killed on the road", "هل يهرب اللبنانيون إلى السيارات الكهربائية؟")) assertFalse(t, Power.isAbout(t))
+    }
+
+    @Test fun widgetPutsUrgentAndRoadsFirst() {
+        fun one(title: String, min: Long) = Story(listOf(report(title, min, "S")))
+        val politics = one("مجلس الوزراء يجتمع في بعبدا لبحث الموازنة", 1)
+        val oldCrash = one("حادث سير في صيدا يسفر عن جرحى", 20 * 60)
+        val crash = one("حادث سير على أوتوستراد جونية يسفر عن جريحين", 90)
+        val farCrash = one("حادث سير في صور يسفر عن جريحين", 30)
+        val road = one("إقفال طريق ضهر البيدر بسبب الثلوج", 300)
+        val gone = one("إقفال طريق ترشيش بسبب الثلوج", 25 * 60)
+        val all = listOf(politics, farCrash, crash, road, oldCrash, gone)
+        fun pick(n: Int, near: Near? = null, quiet: Set<Topic> = emptySet()) = NewsWidget.pick(all, near, quiet, now, n)
+        assertEquals(listOf(farCrash, road, crash), pick(3))
+        assertEquals(listOf(crash), pick(1, Near(33.98, 35.62, 10)))
+        assertEquals(listOf(farCrash, road, crash, oldCrash, politics), pick(7))
+        assertFalse(politics in pick(7, quiet = politics.topics.toSet() + Topic.POLITICS))
+        val talk = one("تصعيد امني محتمل بعد تعثر المفاوضات ووقف اطلاق النار", 1)
+        val raid = one("غارة اسرائيلية على بلدة الخيام", 40)
+        assertTrue(Topic.SECURITY in talk.topics && Topic.SECURITY in raid.topics)
+        assertEquals(raid, NewsWidget.pick(listOf(talk, raid), null, emptySet(), now, 1).single())
+        val remark = one("خبير: غارة اسرائيلية على الخيام محتملة", 2)
+        assertEquals(raid, NewsWidget.pick(listOf(remark, raid), null, emptySet(), now, 1).single())
+        assertFalse(Stories.isRemark(report("عاجل: غارة على بلدة الخيام", 1, "S")))
+        assertFalse(Place.isLebanon("Araghchi: No Serious Ceasefire Negotiations with the US", "MTV Lebanon"))
+        assertTrue(Place.isLebanon("Araghchi arrives in Beirut for talks", "MTV Lebanon"))
+        assertTrue(NewsWidget.pick(emptyList(), null, emptySet(), now, 3).isEmpty())
+    }
 }

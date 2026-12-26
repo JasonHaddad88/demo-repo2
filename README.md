@@ -75,7 +75,10 @@ Live news and alerts for Lebanon, in Arabic, English and French. Source in [`web
   app was last opened.
 - **Map:** the past day's incidents pinned on a map the app draws itself, or the Waze live map with
   jams, accidents and closures reported by drivers.
-- **Info:** emergency numbers, the dollar rate, weather and recent earthquakes.
+- **Info:** emergency numbers, fuel prices, Beirut airport arrivals and departures, electricity news,
+  the dollar rate, weather and recent earthquakes.
+- **Home screen widget:** the latest urgent story and road closures. Resizable; follows the app's theme, filters
+  and chosen place. Updates about every 15 minutes, or at once with its refresh button.
 - **Settings:** light, dark or automatic theme, alerts by topic, place or word, filters, and news languages.
 
 ## Good to know
@@ -83,6 +86,9 @@ Live news and alerts for Lebanon, in Arabic, English and French. Source in [`web
 - Phones fetch everything straight from the sources; there is no Webneneh server. Alerts therefore
   come from checking: about every 15 minutes, or every 2 minutes with **Live watch** on.
 - MTV, Annahar, IMLebanon, Libnanews and Naharnet are read from their own feeds; the rest come through Google News.
+- Fuel prices are the Energy Ministry's table as reprinted by MTV or Annahar, because the ministry's own page
+  turns away apps. They are hidden once two weeks old. Flights come from the airport's official board.
+- No official power cut schedule can be read by an app, so the electricity section shows news instead.
 - Pins mark the town or area a headline names, not the exact spot. Larger towns use GeoNames
   coordinates (CC BY 4.0); the rest were set by hand. The outline is from Natural Earth.
 - Topics are guessed from the words in each headline, so some stories will be misplaced.
@@ -90,7 +96,7 @@ Live news and alerts for Lebanon, in Arabic, English and French. Source in [`web
   American towns called Lebanon is filtered out.
 - Outlets include MTV, LBCI, Al Jadeed, OTV, the National News Agency, Annahar, Elnashra, IMLebanon,
   Lebanon Debate, VDL News, Al Akhbar, L'Orient-Le Jour, Ici Beyrouth and Naharnet, mostly through Google News.
-- Sources: Google News, Naharnet, Waze, Open-Meteo, USGS and Exchange Rate API. Check each
+- Sources: Google News, Naharnet, Beirut airport, Waze, Open-Meteo, USGS and Exchange Rate API. Check each
   one's terms before publishing the app or making money from it.
 
 ## Build
