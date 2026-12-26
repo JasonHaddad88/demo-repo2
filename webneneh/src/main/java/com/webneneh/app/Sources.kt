@@ -66,22 +66,39 @@ object Sources {
 
     /** Broadcast listings and author pages that outlets publish among their news. */
     private val LISTINGS = listOf(
-        "النشره المسائيه", "نشره الاخبار", "عناوين النشره", "مقدمه النشره", "برامج حواريه", "برامج متنوعه", "تابعوا حلقه", "اخر اخبار",
-        "news bulletin", "talk shows", "نشرات الاخبار"
+        "النشره المسائيه", "نشره الاخبار", "عناوين النشره", "مقدمه النشره", "برامج حواريه", "برامج متنوعه", "تابعوا حلقه", "اخر اخبار", "نشره المساء", "نشره الظهر", "مقدمات نشرات", "مقدمه نشره", "خاص النشره", "النشره اخبار",
+        "news bulletin", "talk shows", "midday news", "prime time news", "libanais d ailleurs", "en continu", "le carnet", "نشرات الاخبار"
     )
+    private val EPISODE = Regex(" (season|saison|episode|الحلقه) \\d| الموسم (\\d|الاول|الثاني|الثالث|الرابع|الخامس)")
     private fun isListing(title: String): Boolean {
         val t = Topic.normalize(title)
-        return LISTINGS.any { it in t } || t.trim().count { it == ' ' } < 2
+        return LISTINGS.any { it in t } || EPISODE.containsMatchIn(t) || t.trim().count { it == ' ' } < 2
     }
 
     /** Some outlets are listed by their web address. */
     private fun cleanSource(s: String) = s.trim().removePrefix("https://").removePrefix("http://").removePrefix("www.").trimEnd('/')
 
     /** Drops the outlet's own name from the end: "Headline | Outlet". */
-    private fun cleanTitle(s: String, source: String): String {
-        val t = s.trim()
-        for (sep in listOf(" | ", " - ", " – ")) if (t.endsWith(sep + source)) return t.removeSuffix(sep + source).trim()
-        return t
+    fun cleanTitle(s: String, source: String): String {
+        var t = s.trim()
+        for (sep in listOf(" | ", " - ", " – ")) if (t.endsWith(sep + source)) t = t.removeSuffix(sep + source).trim()
+        val slogan = Topic.normalize(t.substringAfterLast(" | ", ""))
+        if (SLOGANS.any { it in slogan }) t = t.substringBeforeLast(" | ").trim()
+        // "Here is Lebanon" is an outlet, not a place in the story.
+        return t.removePrefix("هنا لبنان ").replace(CUT_OFF, "").trim()
+    }
+    /** Words that give away an outlet describing itself after the headline. */
+    private val SLOGANS = listOf(" موقع", " الموقع", " اخبار", " نشره ", " news", " website", " site ", " actualites", " ليبانون", " lebanon files")
+    private val CUT_OFF = Regex("\\s*[-–|]\\s*(\\.{2,}|…)?$")
+
+    /** Raise this whenever headlines are cleaned differently. */
+    const val RULES = 2
+
+    /** A saved story by today's rules, or null when it no longer belongs. */
+    fun rejudge(i: Item): Item? {
+        val title = cleanTitle(i.title, i.source)
+        if (isListing(title) || !Place.isLebanon(title, i.source)) return null
+        return i.copy(title = title, topics = Topic.of(title))
     }
 
     fun toItems(feed: Feed, entries: List<FeedParser.Entry>, now: Long): List<Item> = entries.mapNotNull { e ->

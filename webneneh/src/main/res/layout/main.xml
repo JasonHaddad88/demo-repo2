@@ -5,8 +5,20 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
         android:paddingHorizontal="20dp" android:paddingTop="10dp">
-        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black"
-            android:text="@string/app_name" android:textColor="@color/ink" android:textSize="30sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="-10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="sans-serif-black" android:textAlignment="viewStart"
+                android:text="@string/app_name" android:textColor="@color/ink" android:textSize="30sp" />
+            <ImageView android:id="@+id/searchOpen" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:clickable="true"
+                android:contentDescription="@string/search" android:focusable="true" android:scaleType="center" android:src="@drawable/ic_search" android:tint="@color/ink" />
+            <ImageView android:id="@+id/refresh" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:clickable="true"
+                android:contentDescription="@string/refresh" android:focusable="true" android:scaleType="center" android:src="@drawable/ic_refresh" android:tint="@color/ink" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/searchRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" android:background="@drawable/group" android:gravity="center_vertical" android:visibility="gone">
+            <EditText android:id="@+id/search" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:background="@null" android:hint="@string/search_hint" android:imeOptions="actionSearch|flagNoExtractUi" android:importantForAutofill="no"
+                android:inputType="textNoSuggestions" android:maxLength="80" android:minHeight="48dp" android:paddingStart="18dp" android:paddingEnd="4dp" android:textAlignment="viewStart" android:textColor="@color/ink" android:textColorHint="@color/ink_soft" android:textSize="16sp" />
+            <ImageView android:id="@+id/searchClose" android:layout_width="48dp" android:layout_height="48dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:clickable="true"
+                android:contentDescription="@string/close_search" android:focusable="true" android:scaleType="center" android:src="@drawable/ic_close" android:tint="@color/ink" />
+        </LinearLayout>
         <LinearLayout android:id="@+id/statusRow" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="?android:attr/selectableItemBackground" android:gravity="center_vertical" android:minHeight="44dp">
             <View android:id="@+id/dot" android:layout_width="10dp" android:layout_height="10dp" android:layout_marginEnd="8dp" android:background="@drawable/dot" android:duplicateParentState="true" />
             <TextView android:id="@+id/status" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:duplicateParentState="true" android:textAlignment="viewStart" android:textColor="@color/status_text" android:textSize="15sp" />
@@ -93,6 +105,18 @@
                 android:textColor="@color/ink" android:textColorHint="@color/ink_soft" android:textAlignment="viewStart" android:textSize="16sp" />
             <TextView style="@style/Note" android:text="@string/set_words_note" />
             </LinearLayout>
+            <TextView style="@style/Heading" android:text="@string/head_filters" />
+            <Switch android:id="@+id/opinion" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:text="@string/set_opinion" android:textColor="@color/ink" android:textSize="17sp" />
+            <TextView style="@style/Note" android:text="@string/set_opinion_note" />
+            <TextView style="@style/Heading" android:labelFor="@+id/hideWords" android:text="@string/set_hide_words" />
+            <EditText android:id="@+id/hideWords" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp"
+                android:hint="@string/set_hide_words_hint" android:importantForAutofill="no" android:inputType="textNoSuggestions" android:maxLength="200"
+                android:textColor="@color/ink" android:textColorHint="@color/ink_soft" android:textAlignment="viewStart" android:textSize="16sp" />
+            <TextView style="@style/Heading" android:text="@string/set_quiet" />
+            <LinearLayout android:id="@+id/quiet" style="@style/Group" />
+            <TextView style="@style/Note" android:text="@string/set_quiet_note" />
+            <TextView android:id="@+id/hiddenHead" style="@style/Heading" android:text="@string/head_hidden" />
+            <LinearLayout android:id="@+id/hidden" style="@style/Group" />
             <TextView style="@style/Heading" android:text="@string/set_langs" />
             <LinearLayout android:id="@+id/langs" style="@style/Group" />
             <TextView style="@style/Note" android:text="@string/about" />

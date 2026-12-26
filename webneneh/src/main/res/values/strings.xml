@@ -8,6 +8,34 @@
     <string name="tab_settings">Settings</string>
     <string name="live_now">Live · updated just now</string>
     <string name="live_updated">Live · updated %1$s</string>
+    <string name="checking">Checking for news…</string>
+    <string name="refresh">Refresh</string>
+    <string name="search">Search</string>
+    <string name="search_hint">Search headlines and outlets</string>
+    <string name="close_search">Close search</string>
+    <string name="empty_search">No stories match your search.</string>
+    <string name="empty_hidden">Your filters hide everything here. You can change them in Settings.</string>
+    <string name="when_hour">Past hour</string>
+    <string name="when_today">Today</string>
+    <string name="when_yesterday">Yesterday</string>
+    <string name="when_week">Past week</string>
+    <string name="when_older">Older</string>
+    <string name="more">More options</string>
+    <string name="share">Share</string>
+    <string name="all_reports">See every report</string>
+    <string name="hide_story">Hide this story</string>
+    <string name="hide_outlet">Hide everything from %1$s</string>
+    <string name="story_hidden">Story hidden</string>
+    <string name="outlet_hidden">%1$s hidden. Undo this in Settings.</string>
+    <string name="head_filters">Filters</string>
+    <string name="set_opinion">Hide opinion and questions</string>
+    <string name="set_opinion_note">Leaves out columns and headlines that ask a question. Accidents, roads and weather always stay.</string>
+    <string name="set_hide_words">Hide stories that mention</string>
+    <string name="set_hide_words_hint">Names or words, separated by commas</string>
+    <string name="set_quiet">Topics shown in All</string>
+    <string name="set_quiet_note">Topics you turn off keep their own button at the top of Live.</string>
+    <string name="head_hidden">Hidden</string>
+    <string name="show_again">Show again</string>
     <string name="offline">No connection</string>
     <string name="offline_from">No connection · last updated %1$s</string>
     <string name="just_now">just now</string>
@@ -16,6 +44,7 @@
     <string name="empty_offline">Can’t reach the news. Check your connection. Webneneh keeps trying.</string>
     <string name="empty_topic">Nothing on this topic in the past week.</string>
     <string name="empty_none">No news yet.</string>
+    <string name="topic_count" translatable="false">%1$s  %2$s</string>
     <string name="source_time" translatable="false">%1$s · %2$s</string>
     <string name="topic_all">All</string>
     <string name="topic_accident">Accidents</string>
@@ -86,6 +115,14 @@
     <string name="channel_watch">Live watch</string>
     <string name="watch_title">Live watch is on</string>
     <string name="watch_text">Checking for news every 2 minutes</string>
+    <plurals name="other_outlets" tools:ignore="ImpliedQuantity">
+        <item quantity="one">%d more outlet</item>
+        <item quantity="other">%d more outlets</item>
+    </plurals>
+    <plurals name="hidden_stories" tools:ignore="ImpliedQuantity">
+        <item quantity="one">%d story</item>
+        <item quantity="other">%d stories</item>
+    </plurals>
     <plurals name="new_items" tools:ignore="ImpliedQuantity">
         <item quantity="one">%d new story</item>
         <item quantity="other">%d new stories</item>

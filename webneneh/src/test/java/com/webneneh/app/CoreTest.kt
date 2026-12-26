@@ -102,6 +102,60 @@ class CoreTest {
         yes("Lebanese family killed in Dubai crash", "Reuters")
     }
 
+    private fun report(title: String, ageMin: Long, source: String, lang: String = "ar") =
+        Item(title, "https://x.test/$source$ageMin", source, now - ageMin * 60_000, lang, Topic.of(title))
+
+    @Test fun oneEventBecomesOneCard() {
+        val filler = (1..40).map { report("خبر رقم مختلف تماما ${"ابتثجحخدذرزسشصضطظعغفقكلمنهوي"[it % 28]}$it", 200L + it, "X$it") }
+        val stories = Stories.group(filler + listOf(
+            report("موقع مطار رفيق الحريري الدولي يتعرض للقرصنة للمرة الثانية", 10, "VDL NEWS"),
+            report("تعرّض موقع مطار رفيق الحريري الدولي للقرصنة للمرّة الثانية الليلة", 60, "MTV Lebanon")))
+        val hacked = stories.first()
+        assertEquals(listOf("VDL NEWS", "MTV Lebanon"), hacked.reports.map { it.source })
+        assertEquals(1, hacked.others)
+    }
+
+    @Test fun differentRoadsStaySeparate() {
+        fun apart(a: String, b: String, lang: String) =
+            assertEquals("$a / $b", 2, Stories.group(listOf(report(a, 5, "A", lang), report(b, 9, "B", lang))).size)
+        apart("قطع طريق قصقص احتجاجاً على توقيفات حادثة الكولا", "قطع طريق عائشة بكار وكورنيش المزرعة احتجاجاً على توقيفات حادثة الكولا", "ar")
+        apart("Lebanese army reopens Beirut roads after Hezbollah supporters block them", "Hezbollah supporters block Beirut roads as protests expand", "en")
+        apart("Two killed in car crash on Damour highway", "Two killed in car crash on Zahle highway", "en")
+        apart("التحكم المروري: قتيل و10 جرحى في 9 حوادث سير", "التحكم المروري: قتيلان و9 جرحى في 7 حوادث سير", "ar")
+    }
+
+    @Test fun hidesWhatTheReaderAskedTo() {
+        val crash = report("هل يتكرر حادث سير البترون؟", 5, "MTV Lebanon")
+        val column = report("هل يدخل لبنان مرحلة جديدة؟", 5, "Annahar")
+        assertTrue(Mutes().allows(column))
+        assertFalse(Mutes(opinion = true).allows(column))
+        assertTrue("hazards always stay", Mutes(opinion = true).allows(crash))
+        assertFalse(Mutes(outlets = setOf("Annahar")).allows(column))
+        assertFalse(Mutes(words = Alerts.parseWords("البترون")).allows(crash))
+        assertFalse(Mutes(stories = setOf(column.key)).allows(column))
+    }
+
+    @Test fun findsStories() {
+        val s = Story(listOf(report("قطع طريق المطار في بيروت", 5, "MTV Lebanon")))
+        for (q in listOf("مطار", "المطار", "بيرو", "mtv", "طريق بيروت", "")) assertTrue(q, Stories.matches(s, Stories.query(q)))
+        assertFalse(Stories.matches(s, Stories.query("طرابلس")))
+    }
+
+    @Test fun realHeadlinesFromBoxingDay2026() {
+        fun yes(title: String, source: String) = assertTrue(title, Place.isLebanon(title, source))
+        fun no(title: String, source: String) = assertFalse(title, Place.isLebanon(title, source))
+        yes("تعرّض موقع مطار رفيق الحريري الدولي للقرصنة للمرّة الثانية الليلة", "MTV Lebanon")
+        yes("\"الحزب\" في الشارع من جديد... ومحاولة لاستدراج الجيش للصدام معه!", "MTV Lebanon")
+        yes("Two Bodies with Gunshot Wounds Found in Wadi Khaled", "Daily Beirut")
+        yes("حرارة فوق معدلاتها اليوم… والطقس يتقلّب بدءاً من السبت", "Lebanon Debate")
+        no("وفاة نجم برازيلي سابق بحادث سير", "aljadeed")
+        no("السلطات السورية أعلنت توقيف نائب سابق لوزير الدفاع في عهد الأسد ونجله", "Elnashra")
+        no("كتائب “حزب الله” تعلن استهداف قاعدة أميركية في الكويت", "IMLebanon")
+        assertFalse(Topic.WEATHER in Topic.of("لبنان في عين العاصفة"))
+        assertFalse(Topic.POLITICS in Topic.of("التهديد الرئيسي من الذكاء الاصطناعي"))
+        assertEquals("لبنان الأغلى", Sources.cleanTitle("لبنان الأغلى | ليبانون فايلز - موقع مستقل - اخبار لبنان والعالم", "Lebanonfiles"))
+    }
+
     @Test fun quietTopicsSurviveBusyDays() {
         val m = LinkedHashMap<String, Item>()
         repeat(2000) { i -> item("Politics story $i", i.toLong()).copy(link = "https://x.test/p$i", topics = setOf(Topic.POLITICS)).let { m[it.key] = it } }

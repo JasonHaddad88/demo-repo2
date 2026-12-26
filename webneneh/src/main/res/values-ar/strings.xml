@@ -7,6 +7,34 @@
     <string name="tab_settings">الإعدادات</string>
     <string name="live_now">مباشر · حُدّث الآن</string>
     <string name="live_updated">مباشر · آخر تحديث %1$s</string>
+    <string name="checking">جارٍ البحث عن أخبار…</string>
+    <string name="refresh">تحديث</string>
+    <string name="search">بحث</string>
+    <string name="search_hint">ابحث في العناوين والمصادر</string>
+    <string name="close_search">إغلاق البحث</string>
+    <string name="empty_search">لا نتائج مطابقة لبحثك.</string>
+    <string name="empty_hidden">مرشّحاتك تخفي كل الأخبار هنا. يمكنك تعديلها في الإعدادات.</string>
+    <string name="when_hour">آخر ساعة</string>
+    <string name="when_today">اليوم</string>
+    <string name="when_yesterday">أمس</string>
+    <string name="when_week">آخر أسبوع</string>
+    <string name="when_older">أقدم</string>
+    <string name="more">خيارات أخرى</string>
+    <string name="share">مشاركة</string>
+    <string name="all_reports">عرض كل التغطيات</string>
+    <string name="hide_story">إخفاء هذا الخبر</string>
+    <string name="hide_outlet">إخفاء كل أخبار %1$s</string>
+    <string name="story_hidden">تم إخفاء الخبر</string>
+    <string name="outlet_hidden">تم إخفاء %1$s. يمكنك التراجع من الإعدادات.</string>
+    <string name="head_filters">المرشّحات</string>
+    <string name="set_opinion">إخفاء الرأي والتساؤلات</string>
+    <string name="set_opinion_note">يستثني المقالات والعناوين التي تطرح سؤالًا. تبقى الحوادث والطرقات والطقس دائمًا.</string>
+    <string name="set_hide_words">إخفاء الأخبار التي تذكر</string>
+    <string name="set_hide_words_hint">أسماء أو كلمات تفصل بينها فواصل</string>
+    <string name="set_quiet">المواضيع الظاهرة في «الكل»</string>
+    <string name="set_quiet_note">المواضيع التي توقفها تبقى متاحة عبر أزرارها أعلى «مباشر».</string>
+    <string name="head_hidden">المخفي</string>
+    <string name="show_again">إظهار مجددًا</string>
     <string name="offline">لا يوجد اتصال</string>
     <string name="offline_from">لا يوجد اتصال · آخر تحديث %1$s</string>
     <string name="just_now">الآن</string>
@@ -82,6 +110,22 @@
     <string name="channel_watch">مراقبة مباشرة</string>
     <string name="watch_title">المراقبة المباشرة مفعّلة</string>
     <string name="watch_text">التحقق من الأخبار كل دقيقتين</string>
+    <plurals name="other_outlets" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">%d مصادر أخرى</item>
+        <item quantity="one">مصدر آخر</item>
+        <item quantity="two">مصدران آخران</item>
+        <item quantity="few">%d مصادر أخرى</item>
+        <item quantity="many">%d مصدرًا آخر</item>
+        <item quantity="other">%d مصدر آخر</item>
+    </plurals>
+    <plurals name="hidden_stories" tools:ignore="ImpliedQuantity">
+        <item quantity="zero">%d أخبار</item>
+        <item quantity="one">خبر واحد</item>
+        <item quantity="two">خبران</item>
+        <item quantity="few">%d أخبار</item>
+        <item quantity="many">%d خبرًا</item>
+        <item quantity="other">%d خبر</item>
+    </plurals>
     <plurals name="new_items" tools:ignore="ImpliedQuantity">
         <item quantity="zero">%d أخبار جديدة</item>
         <item quantity="one">خبر جديد واحد</item>

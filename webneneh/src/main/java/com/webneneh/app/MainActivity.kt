@@ -3,6 +3,7 @@ package com.webneneh.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -16,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.text.Editable
@@ -23,6 +25,7 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -44,10 +47,15 @@ import kotlin.math.roundToInt
 class MainActivity : Activity() {
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
-    private val adapter = NewsAdapter()
+    private val adapter = NewsAdapter(::showMenu, ::showReports)
     private var filter: Topic? = null
     private var tab = 0
     private var unseen = 0
+    private var searching = false
+    private var query: List<String> = emptyList()
+    /** True from tapping refresh until that check is done. */
+    private var checking = false
+    private lateinit var topicChips: List<Pair<Topic?, TextView>>
     private var mapCity: City? = null
     private var mapFailed = false
 
@@ -90,7 +98,8 @@ class MainActivity : Activity() {
         tabs.forEachIndexed { i, t -> t.setOnClickListener { showTab(i) } }
         list.adapter = adapter
         list.emptyView = findViewById(R.id.empty)
-        list.setOnItemClickListener { _, _, i, _ -> open(adapter.items[i].link) }
+        list.setOnItemClickListener { _, _, i, _ -> adapter.storyAt(i)?.let { read(it.lead) } }
+        list.setOnItemLongClickListener { _, _, i, _ -> adapter.storyAt(i)?.let { showMenu(it) } != null }
         list.setOnScrollListener(object : AbsListView.OnScrollListener {
             override fun onScrollStateChanged(v: AbsListView, state: Int) {}
             override fun onScroll(v: AbsListView, first: Int, visible: Int, total: Int) {
@@ -98,18 +107,22 @@ class MainActivity : Activity() {
             }
         })
         pill.setOnClickListener { list.setSelection(0) }
-        findViewById<View>(R.id.statusRow).setOnClickListener { Repo.hurry(); refresh() }
+        findViewById<View>(R.id.statusRow).setOnClickListener { checkNow() }
+        findViewById<View>(R.id.refresh).setOnClickListener { if (tab == 1) showCity(mapCity ?: City.BEIRUT); checkNow() }
+        buildSearch()
 
         buildChips()
         buildMap()
         buildEmergency()
         buildSettings()
         showTab(savedInstanceState?.getInt("tab") ?: 0)
+        savedInstanceState?.getString("search")?.let { setSearching(true); findViewById<EditText>(R.id.search).setText(it) }
     }
 
     override fun onSaveInstanceState(out: Bundle) {
         super.onSaveInstanceState(out)
         out.putInt("tab", tab)
+        if (searching) out.putString("search", findViewById<EditText>(R.id.search).text.toString())
     }
 
     override fun onStart() {
@@ -144,11 +157,12 @@ class MainActivity : Activity() {
     private fun updateBack() {
         if (Build.VERSION.SDK_INT < 33) return
         val old = backCallback as OnBackInvokedCallback?
-        if (tab != 0 && old == null) {
-            backCallback = OnBackInvokedCallback { showTab(0) }.also {
+        val wanted = tab != 0 || searching
+        if (wanted && old == null) {
+            backCallback = OnBackInvokedCallback { goBack() }.also {
                 onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, it)
             }
-        } else if (tab == 0 && old != null) {
+        } else if (!wanted && old != null) {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(old)
             backCallback = null
         }
@@ -157,8 +171,10 @@ class MainActivity : Activity() {
     @SuppressLint("GestureBackNavigation") // updateBack covers the versions that no longer call this.
     @Deprecated("Used below Android 13")
     override fun onBackPressed() {
-        if (tab != 0) showTab(0) else @Suppress("DEPRECATION") super.onBackPressed()
+        if (tab != 0 || searching) goBack() else @Suppress("DEPRECATION") super.onBackPressed()
     }
+
+    private fun goBack() { if (tab != 0) showTab(0) else setSearching(false) }
 
     /** Keeps the news and the "updated" clock moving while the app is open. */
     private val tick = object : Runnable {
@@ -176,8 +192,25 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun checkNow() {
+        if (checking) return
+        checking = true
+        renderStatus()
+        thread(name = "check-now") {
+            val start = SystemClock.elapsedRealtime()
+            Repo.hurry()
+            Repo.refresh()
+            Notifier.check(applicationContext)
+            // Long enough to be seen, even when there was nothing to fetch.
+            val left = maxOf(0, 700 - (SystemClock.elapsedRealtime() - start))
+            main.postDelayed({ checking = false; if (!isDestroyed) renderStatus() }, left)
+        }
+    }
+
     private fun showTab(i: Int) {
         tab = i
+        if (i != 0 && searching) setSearching(false)
+        if (i == 3) renderHidden()
         updateBack()
         panels.forEachIndexed { n, p -> p.visibility = if (n == i) View.VISIBLE else View.GONE }
         tabs.forEachIndexed { n, t -> t.isSelected = n == i }
@@ -186,26 +219,31 @@ class MainActivity : Activity() {
             if (mapCity == null || mapFailed) showCity(mapCity ?: City.BEIRUT)
         } else map.onPause()
         if (i != 3) currentFocus?.let {
-            getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0)
         }
     }
 
     private fun atTop() = list.childCount == 0 || (list.firstVisiblePosition == 0 && list.getChildAt(0).top >= list.paddingTop)
 
     private fun render() {
-        val fresh = Repo.list().filter { filter == null || filter in it.topics }
+        val all = Repo.stories
+        val quiet = if (query.isEmpty()) prefs.quietTopics else emptySet()
+        val fresh = all.filter { s ->
+            (if (filter == null) s.topics.isEmpty() || s.topics.any { it !in quiet } else filter in s.topics) && Stories.matches(s, query)
+        }
+        renderCounts(all)
         val top = atTop()
-        val before = adapter.items
+        val before = adapter.stories
         // Hold the reader's place when stories arrive above it.
-        val anchor = before.getOrNull(list.firstVisiblePosition)?.key
-        val offset = list.getChildAt(0)?.top ?: 0
-        adapter.items = fresh
-        adapter.notifyDataSetChanged()
+        val held = (0 until list.childCount).firstOrNull { adapter.storyAt(list.firstVisiblePosition + it) != null }
+        val anchor = held?.let { adapter.storyAt(list.firstVisiblePosition + it)?.lead?.key }
+        val offset = held?.let { list.getChildAt(it).top } ?: 0
+        adapter.show(fresh, prefs.read, allowLead = !searching)
         if (!top && anchor != null) {
-            val at = fresh.indexOfFirst { it.key == anchor }
+            val at = adapter.positionOf(anchor)
             if (at >= 0) list.setSelectionFromTop(at, offset - list.paddingTop)
-            val had = before.mapTo(HashSet()) { it.key }
-            unseen += fresh.take(maxOf(at, 0)).count { it.key !in had }
+            val had = before.flatMapTo(HashSet()) { s -> s.reports.map { it.key } }
+            unseen += fresh.takeWhile { !it.has(anchor) }.count { s -> s.reports.none { it.key in had } }
         } else unseen = 0
         pill.visibility = if (unseen > 0) View.VISIBLE else View.GONE
         pill.text = resources.getQuantityString(R.plurals.new_items, unseen, unseen)
@@ -220,6 +258,7 @@ class MainActivity : Activity() {
         findViewById<View>(R.id.statusRow).isActivated = live
         if (live != pulse.isStarted) { if (live) pulse.start() else { pulse.cancel(); findViewById<View>(R.id.dot).alpha = 1f } }
         status.text = when {
+            checking -> getString(R.string.checking)
             live && age < 60_000 -> getString(R.string.live_now)
             live -> getString(R.string.live_updated, NewsAdapter.ago(this, last))
             last > 0 && !Repo.online -> getString(R.string.offline_from, NewsAdapter.ago(this, last))
@@ -228,7 +267,10 @@ class MainActivity : Activity() {
         }
         findViewById<TextView>(R.id.empty).setText(when {
             !Repo.online && last == 0L -> R.string.empty_offline
-            last == 0L -> R.string.empty_loading
+            last == 0L || !Repo.ready -> R.string.empty_loading
+            query.isNotEmpty() -> R.string.empty_search
+            Repo.stories.isEmpty() && Repo.hasNews() -> R.string.empty_hidden
+            filter == null && Repo.stories.isNotEmpty() -> R.string.empty_hidden
             filter != null -> R.string.empty_topic
             else -> R.string.empty_none
         })
@@ -246,12 +288,88 @@ class MainActivity : Activity() {
         val row = findViewById<ViewGroup>(R.id.chips)
         val options = listOf<Topic?>(null) + Topic.entries
         val views = options.map { t -> chip(row, t?.label ?: R.string.topic_all, t?.icon ?: 0) }
+        topicChips = options.zip(views)
         fun mark() = views.forEachIndexed { i, v -> v.isSelected = options[i] == filter }
         views.forEachIndexed { i, v ->
             v.setOnClickListener { filter = options[i]; mark(); render(); list.setSelection(0) }
         }
         mark()
     }
+
+    /** How many stories each topic had in the past day, so a tap on an empty one is never wasted. */
+    private fun renderCounts(all: List<Story>) {
+        val since = System.currentTimeMillis() - 24 * 3600_000L
+        for ((topic, chip) in topicChips) {
+            if (topic == null) continue
+            val n = all.count { topic in it.topics && it.lead.time >= since }
+            val label = getString(topic.label)
+            chip.text = if (n == 0) label else getString(R.string.topic_count, label, NumberFormat.getIntegerInstance().format(n))
+        }
+    }
+
+    // --- Search and story menu -------------------------------------------------------------
+
+    private fun buildSearch() {
+        val field = findViewById<EditText>(R.id.search)
+        findViewById<View>(R.id.searchOpen).setOnClickListener {
+            if (tab != 0) showTab(0)
+            if (searching) setSearching(false) else {
+                setSearching(true)
+                field.requestFocus()
+                getSystemService(InputMethodManager::class.java).showSoftInput(field, 0)
+            }
+        }
+        findViewById<View>(R.id.searchClose).setOnClickListener { setSearching(false) }
+        field.onChange { text ->
+            query = Stories.query(text)
+            render()
+            list.setSelection(0)
+        }
+        field.setOnEditorActionListener { v, _, _ -> hideKeyboard(v); true }
+    }
+
+    private fun setSearching(on: Boolean) {
+        searching = on
+        findViewById<View>(R.id.searchRow).visibility = if (on) View.VISIBLE else View.GONE
+        if (!on) findViewById<EditText>(R.id.search).let { hideKeyboard(it); it.setText("") }
+        updateBack()
+    }
+
+    private fun hideKeyboard(v: View) {
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(v.windowToken, 0)
+        v.clearFocus()
+    }
+
+    private fun read(i: Item) {
+        prefs.read = (if (prefs.read.size > 2000) emptySet() else prefs.read) + i.key
+        open(i.link)
+        render()
+    }
+
+    private fun showMenu(s: Story) {
+        val options = ArrayList<Pair<String, () -> Unit>>()
+        options += getString(R.string.share) to { share(s.lead) }
+        if (s.reports.size > 1) options += getString(R.string.all_reports) to { showReports(s) }
+        options += getString(R.string.hide_story) to {
+            prefs.hiddenStories = (if (prefs.hiddenStories.size > 1000) emptySet() else prefs.hiddenStories) + s.reports.map { it.key }
+            Repo.rearrange()
+            Toast.makeText(this, R.string.story_hidden, Toast.LENGTH_SHORT).show()
+        }
+        options += getString(R.string.hide_outlet, s.lead.source) to {
+            prefs.hiddenOutlets += s.lead.source
+            Repo.rearrange()
+            Toast.makeText(this, getString(R.string.outlet_hidden, s.lead.source), Toast.LENGTH_LONG).show()
+        }
+        AlertDialog.Builder(this).setItems(options.map { it.first }.toTypedArray()) { _, i -> options[i].second() }.show()
+    }
+
+    private fun showReports(s: Story) {
+        val lines = s.reports.map { it.title + "\n" + getString(R.string.source_time, it.source, NewsAdapter.ago(this, it.time)) + "\n" }
+        AlertDialog.Builder(this).setItems(lines.toTypedArray()) { _, i -> read(s.reports[i]) }.show()
+    }
+
+    private fun share(i: Item) = launch(Intent.createChooser(
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, i.title + "\n" + i.link), null))
 
     // --- Map -------------------------------------------------------------------------------
 
@@ -395,11 +513,20 @@ class MainActivity : Activity() {
         }
         findViewById<EditText>(R.id.words).apply {
             setText(prefs.words)
-            addTextChangedListener(object : TextWatcher {
-                override fun afterTextChanged(s: Editable) { prefs.words = s.toString() }
-                override fun beforeTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
-                override fun onTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
-            })
+            onChange { prefs.words = it }
+        }
+        findViewById<Switch>(R.id.opinion).apply {
+            isChecked = prefs.hideOpinion
+            setOnCheckedChangeListener { _, on -> prefs.hideOpinion = on; Repo.rearrange() }
+        }
+        findViewById<EditText>(R.id.hideWords).apply {
+            setText(prefs.hideWords)
+            onChange { if (it != prefs.hideWords) { prefs.hideWords = it; Repo.rearrange() } }
+        }
+        val quiet = findViewById<LinearLayout>(R.id.quiet)
+        for (t in Topic.entries) check(quiet, getString(t.label), t !in prefs.quietTopics) { on ->
+            prefs.quietTopics = if (on) prefs.quietTopics - t else prefs.quietTopics + t
+            render()
         }
         val langs = findViewById<LinearLayout>(R.id.langs)
         val boxes = HashMap<String, CheckBox>()
@@ -409,9 +536,30 @@ class MainActivity : Activity() {
                 if (next.isEmpty()) {
                     boxes[code]?.isChecked = true
                     Toast.makeText(this, R.string.one_language, Toast.LENGTH_SHORT).show()
-                } else if (next != prefs.langs) { prefs.langs = next; render(); refresh() }
+                } else if (next != prefs.langs) { prefs.langs = next; Repo.rearrange(); refresh() }
             }
         }
+    }
+
+    private fun EditText.onChange(then: (String) -> Unit) = addTextChangedListener(object : TextWatcher {
+        override fun afterTextChanged(s: Editable) = then(s.toString())
+        override fun beforeTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+        override fun onTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+    })
+
+    /** Lists what was hidden from a story's menu, each with a way back. */
+    private fun renderHidden() {
+        val box = findViewById<LinearLayout>(R.id.hidden)
+        box.removeAllViews()
+        val back = getString(R.string.show_again)
+        for (o in prefs.hiddenOutlets.sorted()) infoRow(box, o, back) { prefs.hiddenOutlets -= o; Repo.rearrange(); renderHidden() }
+        val n = prefs.hiddenStories.size
+        if (n > 0) infoRow(box, resources.getQuantityString(R.plurals.hidden_stories, n, n), back) {
+            prefs.hiddenStories = emptySet(); Repo.rearrange(); renderHidden()
+        }
+        val any = if (box.childCount > 0) View.VISIBLE else View.GONE
+        box.visibility = any
+        findViewById<View>(R.id.hiddenHead).visibility = any
     }
 
     /** Lets Android 12 and up draw the opening screen in the chosen theme too. */

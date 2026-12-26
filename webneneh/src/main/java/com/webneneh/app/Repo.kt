@@ -11,6 +11,7 @@ import java.io.File
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.thread
 
 /** Everything the app knows, shared by the screen and the background checks. */
 object Repo {
@@ -48,20 +49,53 @@ object Repo {
                 val o = JSONObject(file.readText())
                 lastNews = o.getLong("time")
                 val a = o.getJSONArray("items")
+                // Judged again when an update of the app has learned better since.
+                val rejudge = prefs.rules != Sources.RULES
                 for (i in 0 until a.length()) Item.fromJson(a.getJSONObject(i)).let {
-                    // Judged again, in case an update of the app has learned better since.
-                    if (Place.isLebanon(it.title, it.source)) items[it.key] = it
+                    (if (rejudge) Sources.rejudge(it) else it)?.let { i -> items[i.key] = i }
                 }
             }
         } catch (e: Exception) {
             Log.w("Repo", "Saved news unreadable, starting fresh", e)
             items.clear()
         }
+        if (prefs.rules != Sources.RULES) {
+            // Cleaner headlines look like new ones. Learn them quietly instead of alerting for them all again.
+            prefs.known = null
+            prefs.rules = Sources.RULES
+        }
+        rearrange()
     }
 
+    /** False until the saved news has been put in order after starting. */
+    @Volatile var ready = false
+        private set
+
+    /** [arrange] in the background, then tells the screen. */
+    fun rearrange() {
+        thread(name = "arrange") {
+            arrange()
+            main.post { listener?.invoke() }
+        }
+    }
+
+    fun hasNews() = synchronized(items) { items.isNotEmpty() }
+
+    /** Everything in the chosen languages, including what the reader has hidden. */
     fun list(): List<Item> {
         val langs = prefs.langs
         return synchronized(items) { items.values.filter { it.lang in langs } }.sortedByDescending { it.time }
+    }
+
+    /** What the screen shows: hidden stories left out, and reports of one event put together. */
+    @Volatile var stories: List<Story> = emptyList()
+        private set
+
+    /** Call after the news or any of the reader's filters change. Takes a moment; not for the main thread. */
+    fun arrange() = synchronized(this) {
+        val mutes = prefs.mutes
+        stories = Stories.group(list().filter(mutes::allows))
+        ready = true
     }
 
     private class Task(val id: String, val everyMs: Long, val isNews: Boolean, val url: String, val apply: (ByteArray) -> Unit)
@@ -98,7 +132,7 @@ object Repo {
             val news = results.filter { it.first.isNews }
             if (news.isNotEmpty()) {
                 online = news.any { it.second }
-                if (online) { lastNews = System.currentTimeMillis(); save() }
+                if (online) { lastNews = System.currentTimeMillis(); arrange(); save() }
             }
             results.filter { !it.first.isNews }.let { r -> if (r.isNotEmpty()) infoFailed = r.any { !it.second } }
             main.post { listener?.invoke() }

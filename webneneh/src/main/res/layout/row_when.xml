@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:layout_width="match_parent" android:layout_height="wrap_content" android:accessibilityHeading="true" android:fontFamily="sans-serif-medium"
+    android:paddingHorizontal="22dp" android:paddingTop="16dp" android:paddingBottom="6dp" android:textAlignment="viewStart" android:textColor="@color/ink_soft" android:textSize="15sp" tools:targetApi="28" />

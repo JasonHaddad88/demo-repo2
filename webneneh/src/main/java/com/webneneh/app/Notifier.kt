@@ -23,7 +23,8 @@ object Notifier {
         prefs.known = items.map { it.key }.toSet()
         // The first check only learns what is already out, instead of announcing all of it.
         if (known == null || !prefs.alerts || onScreen) return
-        val picked = Alerts.pick(items, known, prefs.topics, Alerts.parseWords(prefs.words), System.currentTimeMillis())
+        val mutes = prefs.mutes
+        val picked = Alerts.pick(items.filter(mutes::allows), known, prefs.topics, Alerts.parseWords(prefs.words), System.currentTimeMillis())
         if (picked.isEmpty()) return
 
         val nm = c.getSystemService(NotificationManager::class.java)

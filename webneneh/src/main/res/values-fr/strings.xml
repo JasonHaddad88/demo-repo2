@@ -7,6 +7,34 @@
     <string name="tab_settings">Réglages</string>
     <string name="live_now">En direct · à jour</string>
     <string name="live_updated">En direct · mis à jour %1$s</string>
+    <string name="checking">Recherche d’infos…</string>
+    <string name="refresh">Actualiser</string>
+    <string name="search">Rechercher</string>
+    <string name="search_hint">Chercher un titre ou un média</string>
+    <string name="close_search">Fermer la recherche</string>
+    <string name="empty_search">Aucun résultat pour cette recherche.</string>
+    <string name="empty_hidden">Vos filtres masquent tout ici. Modifiez-les dans Réglages.</string>
+    <string name="when_hour">Dernière heure</string>
+    <string name="when_today">Aujourd’hui</string>
+    <string name="when_yesterday">Hier</string>
+    <string name="when_week">7 derniers jours</string>
+    <string name="when_older">Plus ancien</string>
+    <string name="more">Plus d’options</string>
+    <string name="share">Partager</string>
+    <string name="all_reports">Voir tous les articles</string>
+    <string name="hide_story">Masquer cette info</string>
+    <string name="hide_outlet">Masquer tout de %1$s</string>
+    <string name="story_hidden">Info masquée</string>
+    <string name="outlet_hidden">%1$s masqué. Annulez dans Réglages.</string>
+    <string name="head_filters">Filtres</string>
+    <string name="set_opinion">Masquer opinions et questions</string>
+    <string name="set_opinion_note">Écarte les tribunes et les titres en forme de question. Accidents, routes et météo restent toujours.</string>
+    <string name="set_hide_words">Masquer les infos qui mentionnent</string>
+    <string name="set_hide_words_hint">Noms ou mots, séparés par des virgules</string>
+    <string name="set_quiet">Sujets affichés dans Tout</string>
+    <string name="set_quiet_note">Les sujets désactivés gardent leur bouton en haut de En direct.</string>
+    <string name="head_hidden">Masqués</string>
+    <string name="show_again">Réafficher</string>
     <string name="offline">Pas de connexion</string>
     <string name="offline_from">Pas de connexion · mis à jour %1$s</string>
     <string name="just_now">à l’instant</string>
@@ -82,6 +110,16 @@
     <string name="channel_watch">Veille en direct</string>
     <string name="watch_title">Veille en direct activée</string>
     <string name="watch_text">Recherche d’infos toutes les 2 minutes</string>
+    <plurals name="other_outlets" tools:ignore="ImpliedQuantity">
+        <item quantity="one">%d autre média</item>
+        <item quantity="many">%d autres médias</item>
+        <item quantity="other">%d autres médias</item>
+    </plurals>
+    <plurals name="hidden_stories" tools:ignore="ImpliedQuantity">
+        <item quantity="one">%d info</item>
+        <item quantity="many">%d infos</item>
+        <item quantity="other">%d infos</item>
+    </plurals>
     <plurals name="new_items" tools:ignore="ImpliedQuantity">
         <item quantity="one">%d nouvelle info</item>
         <item quantity="many">%d nouvelles infos</item>

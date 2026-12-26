@@ -19,15 +19,16 @@ object Place {
         "سن الفيل,برج حمود,انطلياس,ضبية,جل الديب,الزلقا,نهر الموت,برمانا,بكفيا,ضهور الشوير,بحمدون,صوفر,المديرج,شتورا,بر الياس," +
         "مجدل عنجر,تعلبايا,سعدنايل,اللبوة,عرسال,راشيا,جب جنين,مشغرة,القرعون,اميون,المنية,الضنية,القبيات,فنيدق,اهدن,فاريا,عيون السيمان," +
         "كفرذبيان,ريفون,عجلتون,المعاملتين,طبرجا,عمشيت,الناعمة,الجية,شحيم,بيت الدين,دير القمر,بعقلين,عرمون,بشامون,الشويفات,الاوزاعي," +
-        "فردان,الجميزة,مار مخايل,الكرنتينا,السوديكو,بدارو,الطيونة,كورنيش المزرعة,الطريق الجديدة,بشارة الخوري,ساحة الشهداء,شارل الحلو," +
+        "فردان,الجميزة,مار مخايل,الكرنتينا,السوديكو,بدارو,الطيونة,كورنيش المزرعة,الطريق الجديدة,بشارة الخوري,ساحة الشهداء,شارل الحلو,سليم سلام,زقاق البلاط,شارع الملا,وسط بيروت,بكركي,وادي خالد,زبقين,زوق مصبح,زوق مكايل,النقاش,جسر القصير," +
+        "مطار رفيق الحريري,المطار القديمة,معبر العريضة,معبر المصنع,سينيق,اقليم الخروب,اقليم التفاح,جبل محسن,باب التبانة," +
         "ميرنا الشالوحي,جسر الصياد,المكلس,الفياضية,كفرشيما,غاليري سمعان,عائشة بكار,الليطاني,زوطر,كفرتبنيت,دير ميماس,القنطرة,بليدا,رميش,علما الشعب,طير حرفا,عين ابل,ياطر,برعشيت,مجدل سلم,الغندورية,قعقعية الجسر,النبي شيت,بريتال," +
         "beirut,beyrouth,sidon,saida,zahle,baalbek,bekaa,akkar,jounieh,byblos,jbeil,batroun,metn,keserwan,kesrouan," +
         "aley,chouf,nabatieh,nabatiye,hermel,damour,naqoura,tripoli,khiam,kfar kila,kfarkila,marjayoun,marjeyoun,hasbaya,jezzine,chtaura,antelias," +
-        "dbayeh,baabda,dahiyeh,dahieh,litani,faraya,zgharta,koura,halba,arsal,broummana,bint jbeil")
+        "dbayeh,baabda,dahiyeh,dahieh,litani,faraya,zgharta,koura,halba,arsal,broummana,bint jbeil,wadi khaled,qlayaat,zebqin,zibqin,zokak el blat,bkerki,bkerke,rafic hariri,rafik hariri,al malla street")
 
     // People and institutions that place a story in Lebanon without naming it.
     private val PEOPLE = whole(
-        "عون,نواف سلام,نبيه بري,بري,جعجع,باسيل,جنبلاط,نعيم قاسم,قاسم,رجي,مرفأ بيروت,مصرف لبنان,عين التينة,القصر الجمهوري,المجلس النيابي," +
+        "عون,نواف سلام,نبيه بري,بري,جعجع,باسيل,جنبلاط,نعيم قاسم,قاسم,رجي,مرفأ بيروت,مصرف لبنان,عين التينة,القصر الجمهوري,المجلس النيابي,البطريرك الراعي,المفتي دريان,المفتي قبلان,سمير جعجع,الجميل,ريفي,ميقاتي,سعد الحريري,السنيورة,القاضي البيطار,قرار البيطار," +
         "aoun,nawaf salam,berri,geagea,bassil,jumblatt,qassem,joumblatt")
 
     private val HERE = COUNTRY + TOWNS + PEOPLE
@@ -49,16 +50,16 @@ object Place {
     private val ABROAD_WORDS = whole(
         "الامارات,امارات,ابوظبي,ابو ظبي,دبي,الشارقة,عجمان,الرياض,جدة,القاهرة,بغداد,اربيل,طهران,هرمز,مضيق هرمز,انقرة,اسطنبول,موسكو,كييف,لندن,باريس," +
         "برلين,مدريد,روما,بروكسل,نيويورك,كاليفورنيا,تكساس,لوس انجلوس,فلوريدا,بكين,طوكيو,الدوحة,المنامة,مسقط,صنعاء,عدن,الخرطوم,بنغازي,طرابلس الغرب," +
-        "الرباط,الدار البيضاء,اميركا,امريكا,بريطانيا,روسيا,سوريا,غزة,رفح,خان يونس,الضفة الغربية,فلسطين,ترامب,بوتين,زيلينسكي,هيغسيث,دمشق,حلب,حمص,السويداء,درعا," +
+        "الرباط,الدار البيضاء,اميركا,امريكا,بريطانيا,روسيا,سوريا,غزة,رفح,خان يونس,الضفة الغربية,فلسطين,ترامب,ترمب,بوتين,زيلينسكي,ايزنكوت,نتنياهو,نتانياهو,بوكو حرام,الحوثي,الحوثيين,حوثيين,عهد الاسد,بشار الاسد,السلطات السورية,الخارجية السورية,صيدنايا,البنتاغون,الكرملين,البيت الابيض,واشنطن,هيغسيث,دمشق,حلب,حمص,السويداء,درعا," +
         "كوريا,هونغ كونغ,اوروبا,القارة الافريقية," +
         "uae,emirates,dubai,abu dhabi,sharjah,ksa,riyadh,jeddah,cairo,baghdad,tehran,hormuz,ankara,istanbul,moscow,kyiv,london,paris,berlin,madrid,rome," +
-        "new york,california,texas,los angeles,florida,beijing,tokyo,doha,usa,u s,uk,britain,russia,syria,gaza,rafah,west bank,palestine,trump,putin,zelensky,damascus,aleppo,homs,jordan s,hong kong,korea," +
-        "emirats,arabie saoudite,le caire,teheran,ormuz,moscou,londres,etats unis,mayotte,marseille,lyon,pekin,syrie,russie,damas,cisjordanie,californie,floride,coree")
+        "new york,california,texas,los angeles,florida,beijing,tokyo,doha,usa,u s,uk,britain,russia,syria,gaza,rafah,west bank,palestine,trump,putin,zelensky,eisenkot,netanyahu,houthi,houthis,pentagon,kremlin,white house,washington,damascus,aleppo,homs,jordan s,hong kong,korea," +
+        "saydnaya,etats unis,emirats,arabie saoudite,le caire,teheran,ormuz,moscou,londres,mayotte,marseille,lyon,pekin,syrie,russie,damas,cisjordanie,californie,floride,coree")
     // Nationalities do not rule out a story that names Lebanon: "the Saudi ambassador visits Beirut".
     private val FOREIGN_PEOPLE = starts(
         "اماراتي,مغربي,تركي,هندي,صيني,روسي,باكستاني,بنغلادش,جزائري,تونسي,ليبي,يمني,كويتي,عماني,بحريني,سوداني,اميركي,امريكي,ايراني,فرنسي," +
-        "بريطاني,الماني,ايطالي,اسباني,سعودي,مصري,عراقي,اردني,قطري,اوكراني,ياباني,صومالي,افغاني,كوري,اوروبي," +
-        "american,indian,chinese,turkish,moroccan,emirati,pakistani,egyptian,iraqi,iranian,british,german,saudi,ukrainian,russian,european," +
+        "بريطاني,الماني,ايطالي,اسباني,سعودي,مصري,عراقي,اردني,قطري,اوكراني,ياباني,صومالي,افغاني,كوري,اوروبي,برازيلي,ارجنتيني,مكسيكي,كندي,استرالي,سويدي,فنلندي,هولندي,بلجيكي,بولندي,يوناني,قبرصي,كوبي,فنزويلي,كولومبي,اثيوبي,نيجيري,تشادي,اندونيسي," +
+        "american,indian,chinese,turkish,moroccan,emirati,pakistani,egyptian,iraqi,iranian,british,german,saudi,ukrainian,russian,european,brazilian,argentin,mexican,canadian,australian,swedish,finnish,dutch,polish,greek,cypriot,cuban,japanese,korean,yemeni,sudanese,afghan," +
         "americain,iranien,britannique,allemand,saoudien,ukrainien,russe,marocain,algerien,tunisien,turc,europeen")
     private val ISRAEL = starts("اسرائيل,israel")
     // Local services, which a Lebanese outlet mentions without saying whose they are.
@@ -74,13 +75,21 @@ object Place {
         "lebanon,liban,beirut,beyrouth,aljadeed,al jadeed,akhbaralyawm,elnashra,annahar,lbc,vdl,naharnet,l orient,libnanews,the961,mtv lebanon,otv lebanon,nna," +
         "howl link,alkalima online,imlebanon,al akhbar")
 
+    private val KATAIB = Regex(" (${Topic.normalize("كتائب").trim()} حزب الله|kataib hezbollah)")
+
     /** The headline as written, and again with Arabic's glued-on "and", "in" and "the" removed. */
     private class Text(s: String) {
-        val plain = Topic.normalize(s)
+        // Kataib Hezbollah is an Iraqi group.
+        val plain = Topic.normalize(s).replace(KATAIB, " iraqi group")
         val bare = Topic.withoutArabicPrefixes(plain)
         fun has(word: String) = word in plain || word in bare
         fun hasAny(words: Collection<String>) = words.any(::has)
     }
+
+    /** Lebanese outlets write "the Party" in quotation marks for Hezbollah. */
+    private val THE_PARTY = Regex("[\"“”«'‘’]\\s?الحزب\\s?[\"“”»'‘’]")
+    /** To a Lebanese outlet "the South" is southern Lebanon, whoever else is in the headline. */
+    private val SOUTH = whole("الجنوب,جنوبا,البلدات الجنوبية,القرى الحدودية,القرى الجنوبية")
 
     private fun Text.isHere(): Boolean {
         if (hasAny(COUNTRY) || hasAny(PEOPLE)) return true
@@ -106,6 +115,11 @@ object Place {
         return false
     }
 
+    private val CAPITAL = starts("بيروت,وسط بيروت,beirut,beyrouth").toSet()
+
+    /** Like [namedIn], without the capital itself: "a street in Beirut" and "Beirut" may be one event. */
+    fun exactPlaces(title: String) = namedIn(title) - CAPITAL
+
     /** Towns and districts mentioned, leaving out words for the country as a whole. */
     fun namedIn(title: String): Set<String> = Text(title).let { t -> TOWNS.filterTo(HashSet(), t::has) }
 
@@ -119,6 +133,7 @@ object Place {
         val t = Text(headline)
         if (t.isHere()) return true
         if (!Text(source).hasAny(LOCAL_PRESS)) return false
+        if (THE_PARTY.containsMatchIn(headline) || SOUTH.any { it in t.plain }) return true
         val topics = Topic.of(headline)
         return (topics.any { it in LOCAL_TOPICS } || t.hasAny(SERVICES)) && !t.isForeign(topics)
     }

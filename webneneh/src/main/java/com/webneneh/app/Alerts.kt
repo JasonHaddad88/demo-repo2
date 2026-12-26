@@ -10,7 +10,11 @@ object Alerts {
 
     fun matches(item: Item, topics: Set<Topic>, words: List<String>): Boolean {
         if (item.topics.any { it in topics }) return true
-        val t = Topic.normalize(item.title)
+        return mentions(item.title, words)
+    }
+
+    fun mentions(title: String, words: List<String>): Boolean {
+        val t = Topic.normalize(title)
         return words.any { w ->
             // Latin words must start a word; Arabic ones may carry a prefix such as "in" or "the".
             if (w.first() in '\u0600'..'\u06FF') w in t else " $w" in t

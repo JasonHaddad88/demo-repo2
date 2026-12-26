@@ -26,6 +26,32 @@ class Prefs(c: Context) {
     var langs: Set<String>
         get() = p.getStringSet("langs", null)?.toSet() ?: setOf("ar", "en", "fr")
         set(v) = p.edit().putStringSet("langs", v.toSet()).apply()
+    var hideOpinion: Boolean
+        get() = p.getBoolean("hideOpinion", false)
+        set(v) = p.edit().putBoolean("hideOpinion", v).apply()
+    var hideWords: String
+        get() = p.getString("hideWords", "").orEmpty()
+        set(v) = p.edit().putString("hideWords", v).apply()
+    var hiddenOutlets: Set<String>
+        get() = p.getStringSet("hiddenOutlets", null)?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("hiddenOutlets", v.toSet()).apply()
+    var hiddenStories: Set<String>
+        get() = p.getStringSet("hiddenStories", null)?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("hiddenStories", v.toSet()).apply()
+    /** Topics left out of "All". They still have their own button. */
+    var quietTopics: Set<Topic>
+        get() = p.getStringSet("quietTopics", null)?.mapNotNull { n -> Topic.entries.firstOrNull { it.name == n } }?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("quietTopics", v.map { it.name }.toSet()).apply()
+    val mutes get() = Mutes(hiddenOutlets, Alerts.parseWords(hideWords), hiddenStories, hideOpinion)
+    /** Stories already opened. */
+    var read: Set<String>
+        get() = p.getStringSet("read", null)?.toSet().orEmpty()
+        set(v) = p.edit().putStringSet("read", v.toSet()).apply()
+    /** Which edition of the headline clean-up the saved [known] list was made with. */
+    var rules: Int
+        get() = p.getInt("rules", 0)
+        set(v) = p.edit().putInt("rules", v).apply()
+
     /** Headlines already shown or notified. Null until the first successful check. */
     var known: Set<String>?
         get() = p.getStringSet("known", null)?.toSet()

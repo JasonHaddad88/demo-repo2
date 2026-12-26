@@ -9,33 +9,85 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.ImageView
 import android.widget.TextView
+import java.util.Calendar
 
-class NewsAdapter : BaseAdapter() {
-    var items: List<Item> = emptyList()
+/** The Live list: story cards under headings that say when they came out. */
+class NewsAdapter(private val onMore: (Story) -> Unit, private val onOthers: (Story) -> Unit) : BaseAdapter() {
+    /** A heading has no story. */
+    private class Row(val heading: Int, val story: Story?, val type: Int)
 
-    override fun getCount() = items.size
-    override fun getItem(i: Int) = items[i]
-    override fun getItemId(i: Int) = items[i].key.hashCode().toLong()
+    private var rows: List<Row> = emptyList()
+    var stories: List<Story> = emptyList()
+        private set
+    private var read: Set<String> = emptySet()
+
+    /** The newest story gets a large card, but only if it is urgent and really recent, and [allowLead] is set. */
+    fun show(list: List<Story>, readKeys: Set<String>, allowLead: Boolean) {
+        val out = ArrayList<Row>(list.size + 5)
+        val now = System.currentTimeMillis()
+        val midnight = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        val today = midnight.timeInMillis
+        val yesterday = midnight.apply { add(Calendar.DAY_OF_MONTH, -1) }.timeInMillis
+        var last = 0
+        list.forEachIndexed { i, s ->
+            val heading = when {
+                now - s.lead.time < DateUtils.HOUR_IN_MILLIS -> R.string.when_hour
+                s.lead.time >= today -> R.string.when_today
+                s.lead.time >= yesterday -> R.string.when_yesterday
+                now - s.lead.time < DateUtils.WEEK_IN_MILLIS -> R.string.when_week
+                else -> R.string.when_older
+            }
+            if (heading != last) { out += Row(heading, null, HEADING); last = heading }
+            out += Row(0, s, if (i == 0 && allowLead && isUrgent(s, now)) LEAD else CARD)
+        }
+        stories = list
+        read = readKeys
+        rows = out
+        notifyDataSetChanged()
+    }
+
+    fun storyAt(position: Int) = rows.getOrNull(position)?.story
+    fun positionOf(key: String) = rows.indexOfFirst { it.story?.has(key) == true }
+
+    override fun getCount() = rows.size
+    override fun getItem(i: Int): Any = rows[i]
+    override fun getItemId(i: Int) = rows[i].let { (it.story?.lead?.key?.hashCode() ?: it.heading).toLong() }
     override fun hasStableIds() = true
+    override fun getViewTypeCount() = 3
+    override fun getItemViewType(i: Int) = rows[i].type
+    override fun areAllItemsEnabled() = false
+    override fun isEnabled(i: Int) = rows[i].story != null
 
-    // The newest story gets a large card, but only if it is urgent and really recent.
-    override fun getViewTypeCount() = 2
-    override fun getItemViewType(i: Int) = if (i == 0 && isUrgent(items[0])) 1 else 0
-
-    private fun isUrgent(item: Item) =
-        item.topics.any { it == Topic.ACCIDENT || it == Topic.CLOSURE || it == Topic.SECURITY } &&
+    private fun isUrgent(s: Story, now: Long) =
+        s.topics.any { it == Topic.ACCIDENT || it == Topic.CLOSURE || it == Topic.SECURITY } &&
             // A headline asking a question is comment, not breaking news.
-            '?' !in item.title && '؟' !in item.title &&
-            System.currentTimeMillis() - item.time < 60 * 60_000
+            '?' !in s.lead.title && '؟' !in s.lead.title && now - s.lead.time < DateUtils.HOUR_IN_MILLIS
 
     override fun getView(i: Int, old: View?, parent: ViewGroup): View {
-        val lead = getItemViewType(i) == 1
-        val v = old ?: LayoutInflater.from(parent.context).inflate(if (lead) R.layout.row_lead else R.layout.row, parent, false)
-        val item = items[i]
+        val row = rows[i]
+        val v = old ?: LayoutInflater.from(parent.context).inflate(when (row.type) {
+            HEADING -> R.layout.row_when
+            LEAD -> R.layout.row_lead
+            else -> R.layout.row
+        }, parent, false)
+        val s = row.story ?: return v.also { (it as TextView).setText(row.heading) }
+        val lead = row.type == LEAD
+        val item = s.lead
         val c = parent.context
-        val t = item.topics.firstOrNull()
-        v.findViewById<TextView>(R.id.title).text = item.title
+        val t = s.topics.firstOrNull()
+        v.findViewById<TextView>(R.id.title).apply {
+            text = item.title
+            if (!lead) setTextColor(c.getColor(if (item.key in read) R.color.ink_soft else R.color.ink))
+        }
         v.findViewById<TextView>(R.id.meta).text = c.getString(R.string.source_time, item.source, ago(c, item.time))
+        v.findViewById<TextView>(R.id.others).apply {
+            visibility = if (s.others > 0) View.VISIBLE else View.GONE
+            text = c.resources.getQuantityString(R.plurals.other_outlets, s.others, s.others)
+            setOnClickListener { onOthers(s) }
+        }
+        v.findViewById<View>(R.id.more).setOnClickListener { onMore(s) }
         v.findViewById<ImageView>(R.id.icon).apply {
             setImageResource(t?.icon ?: R.drawable.ic_news)
             if (!lead) {
@@ -52,6 +104,10 @@ class NewsAdapter : BaseAdapter() {
     }
 
     companion object {
+        private const val CARD = 0
+        private const val LEAD = 1
+        private const val HEADING = 2
+
         fun ago(c: Context, time: Long): CharSequence {
             val now = System.currentTimeMillis()
             if (now - time < DateUtils.MINUTE_IN_MILLIS) return c.getString(R.string.just_now)

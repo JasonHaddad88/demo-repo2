@@ -7,7 +7,10 @@
             <TextView android:id="@+id/topic" android:layout_width="match_parent" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:textAlignment="viewStart" android:textSize="14sp" />
             <TextView android:id="@+id/title" android:layout_width="match_parent" android:layout_height="wrap_content" android:lineSpacingMultiplier="1.12" android:textAlignment="textStart" android:textColor="@color/ink"
                 android:textDirection="firstStrong" android:textSize="17sp" android:fontFamily="sans-serif-medium" />
-            <TextView android:id="@+id/meta" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textAlignment="viewStart" android:textColor="@color/ink_soft" android:textSize="14sp" />
+            <TextView android:id="@+id/meta" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginEnd="30dp" android:textAlignment="viewStart" android:textColor="@color/ink_soft" android:textSize="14sp" />
+            <TextView android:id="@+id/others" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="-10dp" android:textColor="@color/accent" android:background="?android:attr/selectableItemBackground" android:clickable="true" android:focusable="false" android:fontFamily="sans-serif-medium" android:gravity="center_vertical" android:minHeight="40dp" android:textSize="14sp" android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
+    <ImageView android:id="@+id/more" android:layout_width="48dp" android:layout_height="48dp" android:layout_gravity="bottom|end" android:layout_marginBottom="2dp" android:background="?android:attr/selectableItemBackgroundBorderless" android:clickable="true"
+        android:contentDescription="@string/more" android:focusable="false" android:scaleType="center" android:src="@drawable/ic_more" android:tint="@color/ink_soft" />
 </FrameLayout>

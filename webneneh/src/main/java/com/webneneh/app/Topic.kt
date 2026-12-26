@@ -36,19 +36,19 @@ enum class Topic(
         "embouteillage", "bouchon", "circulation dense", "trafic routier"
     )),
     SECURITY(listOf(
-        "غاره", "غارات", "قصف", "مسيره اسرائيليه", "اطلاق نار", "انفجار", "اشتباك", "جريمه", "توقيف", "الجيش اللبناني", "قوي الامن", "سرقه", "خطف", "احتجاج", "محتج", "تظاهر", "متظاهر", "اعتصام",
+        "غاره", "غارات", "قصف", "مسيره اسرائيليه", "اطلاق نار", "انفجار", "اشتباك", "جريمه", "توقيف", "الجيش اللبناني", "قوي الامن", "سرقه", "خطف", "احتجاج", "محتج", "تظاهر", "متظاهر", "اعتصام", "مواجهات", "تمشيط", "تفجير", "رشاش", "مدفعي", "قنبله", "متفجرات", "حقيبه مشبوهه", "مفرقعات", "شغب", "مسيرات", "اقتحام",
         "airstrike", "air strike", "israeli strike", "drone strike", "shelling", "shooting", "gunfire", "explosion",
-        "clashes", "arrested", "murder", "kidnap", "lebanese army", "ceasefire", "evacuation", "protest", "demonstrat", "sit in",
-        "frappe", "bombardement", "tirs", "explosion", "fusillade", "affrontements", "arrete", "meurtre", "armee libanaise", "cessez le feu", "manifestation", "manifestant", "mobilisation"
+        "clashes", "arrested", "murder", "kidnap", "lebanese army", "ceasefire", "evacuation", "protest", "demonstrat", "sit in", "riot$", "riots$", "gunshot", "suspicious bag", "bombing", "blast",
+        "frappe", "bombardement", "tirs", "explosion", "fusillade", "affrontements", "arrete", "meurtre", "armee libanaise", "cessez le feu", "manifestation", "manifestant", "mobilisation", "heurts", "emeute", "colis suspect"
     )),
     WEATHER(listOf(
-        "الطقس", "عاصفه", "منخفض جوي", "امطار", "ثلوج", "سيول", "فيضان", "موجه حر", "حريق", "حرائق", "زلزال", "هزه ارضيه", "انهيار صخور",
+        "الطقس", "عاصفه", "منخفض جوي", "امطار", "ثلوج", "سيول", "فيضان", "موجه حر", "حريق", "حرائق", "زلزال", "هزه ارضيه", "انهيار صخور", "درجات الحراره", "حراره فوق", "تقلبات جويه", "الثلوج",
         "weather", "storm", "rainfall", "heavy rain", "snowfall", "flood", "heatwave", "wildfire", "forest fire", "earthquake", "landslide",
         "meteo", "tempete", "inondation", "neige", "canicule", "incendie", "seisme", "tremblement de terre"
     )),
     ECONOMY(listOf(
-        "الدولار", "سعر الصرف", "المحروقات", "البنزين", "المازوت", "مصرف لبنان", "المصارف", "اقتصاد", "الكهرباء", "الموازنه", "رواتب",
-        "dollar", "exchange rate", "fuel price", "gasoline", "diesel", "central bank", "banque du liban", "banks", "economy", "economic", "electricity", "budget", "inflation", "imf",
+        "الدولار", "سعر الصرف", "المحروقات", "البنزين", "المازوت", "مصرف لبنان", "المصارف", "اقتصاد", "الكهرباء", "الموازنه", "رواتب", "المودعين", "مصارف", "استثمارات",
+        "dollar", "exchange rate", "fuel price", "gasoline", "diesel", "central bank", "banque du liban", "banks", "economy", "economic", "electricity", "budget", "inflation", "imf$", "depositors", "hotel occupancy", "investment",
         "taux de change", "carburant", "prix de l essence", "banques", "economie", "economique", "electricite", "fmi"
     )),
     RECORD(listOf(
@@ -57,20 +57,21 @@ enum class Topic(
         "record du monde", "record mondial", "livre des records"
     )),
     SPORT(listOf(
-        "كره القدم", "كره السله", "مباراه", "بطوله", "منتخب", "الدوري",
+        "كره القدم", "كره السله", "سله لبنان", "الرياضه اللبنانيه", "مباراه", "بطوله", "منتخب", "الدوري",
         "football", "basketball", "fiba", "fifa", "championship", "olympic", "tournament",
         "basket", "championnat", "tournoi", "olympique"
     )),
     // Last, so that a more specific topic is the one shown.
     POLITICS(listOf(
-        "حزب الله", "الحكومه", "حكومه", "مجلس النواب", "النواب", "وزير", "وزراء", "رئيس", "الرئيس", "انتخابات", "عون", "نبيه بري", "سفير", "سفراء", "السياده", "سياده", "مفاوضات", "دبلوماسي", "الاممي",
-        "hezbollah", "parliament", "cabinet", "minister", "president", "government", "election", "diplomat", "ambassador", "negotiation", "normalization", "disarmament", "sovereignty", "salam", "aoun", "berri", "indictment",
+        "حزب الله", "الحكومه", "حكومه", "مجلس النواب", "النواب", "وزير", "وزراء", "رئيس$", "رئيسا$", "الرئيس$", "الرئيسين$", "الرئيسان$", "رئاسي", "بكركي", "انتخابات", "عون$", "نبيه بري", "سفير", "سفراء", "السياده$", "سياده$", "مفاوضات", "دبلوماسي", "الاممي",
+        "hezbollah", "parliament", "cabinet", "minister", "president", "government", "election", "diplomat", "ambassador", "negotiation", "normalization", "disarmament", "sovereignty", "salam$", "aoun", "berri", "indictment",
         "parlement", "gouvernement", "ministre", "elections", "diplomatie", "ambassadeur", "negociations", "desarmement", "souverainete"
     ));
 
     private val first by lazy { pairs?.first.orEmpty().map { " ${normalize(it).trim()} " } }
     private val second by lazy { pairs?.second.orEmpty().map { " ${normalize(it).trim()} " } }
-    private val needles by lazy { words.map { " " + normalize(it).trim() } }
+    /** A word matches with any ending, unless marked with a $: "رئيس" is a president but "رئيسي" means main. */
+    private val needles by lazy { words.map { " " + normalize(it).trim() + if (it.endsWith('$')) " " else "" } }
 
     companion object {
         private val MARKS = Regex("[\\p{Mn}\\u0640]+")
@@ -88,7 +89,14 @@ enum class Topic(
 
         fun withoutArabicPrefixes(normalized: String) = normalized.replace(ARABIC_PREFIX, " ")
 
-        private fun tokens(s: String) = withoutArabicPrefixes(normalize(s)).trim().split(' ').filter { it.length >= 3 }.toSet()
+        /** Figures of speech that would otherwise read as storms, earthquakes and closed roads. */
+        private val FIGURES = Regex(
+            "(عين|قلب) العاصفه|بين عاصفتين|(تثير|اثار|يثير) (ال)?عاصفه|عاصفه (سياسيه|الداخل|من الردود|ردود|انتقادات)|زلزال (سياسي|ال \\d+)|" +
+            "الطريق علي (الفتنه|المشروع|مشروع|محاوله|محاولات|اي|كل|من|الحرب|الاصلاح|المخطط)|" +
+            "(eye|perfect) of the storm|political (storm|earthquake)|storm of (criticism|protest)|tempete (politique|mediatique)|seisme politique"
+        )
+
+        fun tokens(s: String) = withoutArabicPrefixes(normalize(s)).trim().split(' ').filter { it.length >= 3 }.toSet()
 
         /** Words that many unrelated headlines share: "crash", "road", "killed". */
         private val COMMON by lazy {
@@ -114,7 +122,7 @@ enum class Topic(
         }
 
         fun of(title: String): Set<Topic> {
-            val t = normalize(title).replace(" traffick", " smuggl")
+            val t = normalize(title).replace(" traffick", " smuggl").replace(FIGURES, "")
             // Arabic glues "and", "in", "the" onto words, so look at the bare forms as well.
             val bare = withoutArabicPrefixes(t)
             return entries.filterTo(LinkedHashSet()) { topic ->
