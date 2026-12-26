@@ -269,8 +269,7 @@ class MainActivity : Activity() {
             !Repo.online && last == 0L -> R.string.empty_offline
             last == 0L || !Repo.ready -> R.string.empty_loading
             query.isNotEmpty() -> R.string.empty_search
-            Repo.stories.isEmpty() && Repo.hasNews() -> R.string.empty_hidden
-            filter == null && Repo.stories.isNotEmpty() -> R.string.empty_hidden
+            Repo.allHidden || (filter == null && Repo.stories.isNotEmpty()) -> R.string.empty_hidden
             filter != null -> R.string.empty_topic
             else -> R.string.empty_none
         })
@@ -286,6 +285,14 @@ class MainActivity : Activity() {
 
     private fun buildChips() {
         val row = findViewById<ViewGroup>(R.id.chips)
+        // Right to left, the row starts at its far end, so it must follow when the counts change its width.
+        row.addOnLayoutChangeListener { v, l, _, r, _, oldL, _, oldR, _ ->
+            val grown = (r - l) - (oldR - oldL)
+            if (grown != 0 && oldR > oldL && v.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
+                val scroller = v.parent as View
+                scroller.post { scroller.scrollBy(grown, 0) }
+            }
+        }
         val options = listOf<Topic?>(null) + Topic.entries
         val views = options.map { t -> chip(row, t?.label ?: R.string.topic_all, t?.icon ?: 0) }
         topicChips = options.zip(views)

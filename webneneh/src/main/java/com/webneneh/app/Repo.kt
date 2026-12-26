@@ -79,7 +79,9 @@ object Repo {
         }
     }
 
-    fun hasNews() = synchronized(items) { items.isNotEmpty() }
+    /** True when there is news, but the reader's own filters leave none of it. */
+    @Volatile var allHidden = false
+        private set
 
     /** Everything in the chosen languages, including what the reader has hidden. */
     fun list(): List<Item> {
@@ -94,7 +96,9 @@ object Repo {
     /** Call after the news or any of the reader's filters change. Takes a moment; not for the main thread. */
     fun arrange() = synchronized(this) {
         val mutes = prefs.mutes
-        stories = Stories.group(list().filter(mutes::allows))
+        val all = list()
+        stories = Stories.group(all.filter(mutes::allows))
+        allHidden = all.isNotEmpty() && stories.isEmpty()
         ready = true
     }
 
@@ -132,7 +136,7 @@ object Repo {
             val news = results.filter { it.first.isNews }
             if (news.isNotEmpty()) {
                 online = news.any { it.second }
-                if (online) { lastNews = System.currentTimeMillis(); arrange(); save() }
+                if (online) { arrange(); lastNews = System.currentTimeMillis(); save() }
             }
             results.filter { !it.first.isNews }.let { r -> if (r.isNotEmpty()) infoFailed = r.any { !it.second } }
             main.post { listener?.invoke() }
